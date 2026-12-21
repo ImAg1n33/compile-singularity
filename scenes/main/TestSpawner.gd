@@ -311,7 +311,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 
-	wave_time_remaining = maxf(wave_time_remaining - delta, 0.0)
+	wave_time_remaining = maxf(wave_duration - wave_elapsed, 0.0)
 
 	_hud_tick_timer -= delta
 	if _hud_tick_timer <= 0.0:
@@ -351,7 +351,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 	# 波次结束判定（Wave 5 清除后进入补丁选择 + 最终 Boss 端口确认）
-	if wave_time_remaining <= 0.0:
+	if wave_time_remaining <= 0.0001:
 		var cancelled: int = _pending_spawns.size() + _deferred_elites.size() + _elite_spawn_times.size() + _late_events.size()
 		for r_entry in _regular_schedule:
 			cancelled += int(r_entry["count"])
@@ -388,7 +388,7 @@ func _process(delta: float) -> void:
 		return
 
 	_timer -= delta
-	if _timer <= 0.0:
+	if _timer <= 0.0 and wave_time_remaining > SPAWN_TELEGRAPH_TIME + 0.02:
 		var count_alive: int = get_tree().get_nodes_in_group(&"enemies").size() + _pending_spawns.size()
 		var reserved_elites: int = _elite_spawn_times.size() + _deferred_elites.size()
 		var rate_mult: float = active_port.spawn_rate_mult if active_port != null else 1.0
