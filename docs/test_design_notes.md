@@ -56,12 +56,12 @@
 
 ## 11. `tests/verify_m32_natural_full_run.gd`（gate · 4 routes · 结构化输出无字面量 `[PASS]`）
 - **验证什么**：从 `MainMenu.tscn` 真实点击开始，不注入能量、不跳波、不中途 `reset_run()`，实打实打通 Wave 1–5 → 补丁/端口选择 → Wave 6 Boss 三阶段 → 胜利回主菜单再开第二局（`hammer` / `purple` / `blue`）及自然死亡闭环（`defeat_loop`）。
-- **防什么**：防止专项夹具掩盖“某条进化路线前期凑不齐碎片”、“端口选门卡死”、“第二局开局状态未重置”等串联缺陷。基线跨平台实测中，Docker Linux 下 `hammer seed=31` 在 Wave 2 末分叉导致进化为 `red_t2` 而非 `red_purple_t2`（详见 `docs/test_baseline.md` 第六节）。
+- **防什么**：防止专项夹具掩盖“某条进化路线前期凑不齐碎片”、“端口选门卡死”、“第二局开局状态未重置”等串联缺陷。跨平台逐帧追踪定位到 `hammer seed=31` 在 **`f=3001`** 因 `scenes/main/Main.gd:168-177` 的墙钟顿帧计时器（`Time.get_ticks_usec()`）产生竞态分叉（详见 `docs/test_baseline.md` 6.4）。
 - **关键代码位置**：`tests/verify_m32_natural_full_run.gd:4-5`、`:202-262`。
 
 ## 12. `tests/verify_m32_wave45_abc.gd`（gate · Mode A/C · 结构化输出无字面量 `[PASS]`）
 - **验证什么**：W4/W5 真实场景 A/C 节奏对照（主测种子 `17,31,59`）、双分支因果检查（Group 2）及 5 种端口审计 + 留出种子 `73,101,137`（Group 3），验证无跨色污染、生成距离 `>= 279.5`、上限与精英数达标。
-- **防什么**：脚本第 5 行明文禁止早期同步引爆捷径；同时区分主测与留出种子，防止围绕固定测试种子过拟合。基线实测中 `--mode=A --group=3` 在 Windows 与 Docker Linux 均真实复现 `GROUP3_AUDIT_FAILURES=7`，而 Mode C 为 `0` 失败。
+- **防什么**：脚本第 5 行明文禁止早期同步引爆捷径；同时区分主测与留出种子，防止围绕固定测试种子过拟合。早期基线曾检出 Mode A `--group=3` 在波末因浮点余数与缺停刷留白导致 `GROUP3_AUDIT_FAILURES=7`，现已通过 `scenes/main/TestSpawner.gd` 方案 ①-b 修复，Windows 与 Docker Linux 均稳定 `PASS`（`remP=0, remE=0, cancelled_wave_end=0`）。
 - **关键代码位置**：`tests/verify_m32_wave45_abc.gd:5`、`:9-10`、`:580-683`、`:710`。
 
 ## 13. `tests/verify_m321_w5_causal.gd`（gate · 结构化输出无字面量 `[PASS]`）

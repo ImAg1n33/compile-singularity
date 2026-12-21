@@ -208,3 +208,33 @@
 - **处置方式**：本轮未授权修改 `Main.gd` 顿帧计时逻辑；按要求在 `tools/test_manifest.json` 中仅对 `linux` 平台为 `verify_m32_natural_full_run_hammer` 标注 `expected_fail`（`XFAIL`），Windows 仍作为正常门禁；若后续改为基于模拟帧/累加 `delta`（忽略时间缩放）或测试中隔离墙钟顿帧，即可彻底消除该竞态。
 - **补充观察**：本次 `trace_hammer.gd` 复测中 Linux 虽在 `f=3001` 分叉（`P08` + `剧紫蠕虫巢穴`），但最终仍进化为 `["red_t1", "red_purple_t2"]`，进一步证实这是墙钟速度与固定步长竞态（可能偶发 `XPASS` 并触发运行器非零提醒）。
 
+---
+
+## 七、第二轮修复后全量复验结果（Task F）
+
+完成 B（`TestSpawner.gd` 方案 ①-b）、C（`XFAIL`/`XPASS` + `hammer` 逐帧定位）、D（内置子集化 `NotoSansSC-Subset.otf` 345.8 KB + `check_glyphs.py`）、E（两遍 `--import-first` + `.gdignore`）后的全量实测结果：
+
+### 7.1 导入与门禁汇总
+
+| 平台 | 两遍导入 (`pass1_errors → pass2_errors`) | 门禁结果 | 运行器退出码 | 备注 |
+| :--- | :---: | :---: | :---: | :--- |
+| Windows 本机（`final_win_gate`） | `0 → 0`（`OK`, `pass2_rc=1` 忽略） | **`18/18 PASS`** | **`0`** | `A_g3` 修复后通过；10 个断言脚本合计 `465/465` |
+| Docker Linux（`final_docker_gate`） | `37 → 0`（`OK`, `pass2_rc=0` 忽略） | **`17 PASS + 1 XPASS`** | `1`（提醒） | **实际 18/18 全部通过**；`hammer` 因 `Main.gd:169` 墙钟竞态本次通过，运行器按设计触发 `XPASS` 非零提醒 |
+| Windows 窗口（`final_win_windowed`） | — | **`1/1 PASS`** | **`0`** | 生成 `23` 张 PNG（`1280×720` / `1920×1080`），`err=0` |
+
+### 7.2 字体与 Web 验证
+
+- 字形覆盖：`tools/check_glyphs.py --font assets/fonts/NotoSansSC-Subset.otf --include-tests` → `767` 唯一字符（`654` CJK 汉字），**`Missing chars: 0`**（子集大小 `354,080` 字节 / `345.8 KB`，原始 `16,437,364` 字节）。
+- 桌面 HUD 回归：`verify_m32_p1_hud.gd` 无头 `43/43 PASS`、窗口双分辨率（`1280×720` + `1920×1080`）`80/80 PASS`，零新增重叠。
+- Web 浏览器复验（`http://127.0.0.1:8060/index.html`）：主菜单与 Wave 1 HUD 中文全部清晰无豆腐块，零 WebGL / JS / 脚本错误；Glow 在 Compatibility 渲染器下偏弱（已知引擎限制，未改动渲染器）。
+- 最终发布包：`build/CompileSingularity_windows.zip` = **`25.03 MB`**（`26,241,708` B）；`build/CompileSingularity_web.zip` = **`8.08 MB`**（`8,477,391` B，`index.html` 在根目录，无 `.import`）。
+
+### 7.3 换装 Noto Sans SC 后 A-B-B-A 性能基准（`final_win_windowed`）
+
+| 阶段 | `enabled`（连锁预览） | `P50` | `P95` |
+| :-: | :---: | :---: | :---: |
+| A1 | `false` | `10.931 ms` | `14.008 ms` |
+| B1 | `true` | `13.316 ms` | `19.253 ms` |
+| B2 | `true` | `11.391 ms` | `20.266 ms` |
+| A2 | `false` | `11.260 ms` | `15.225 ms` |
+

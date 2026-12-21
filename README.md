@@ -151,9 +151,7 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 ## 七、已知问题与限制（均如实记录，未掩盖）
 
 1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕明显弱于 Windows Forward Plus 版；中文字体缺失问题已通过内置子集化 `NotoSansSC-Subset.otf`（OFL 许可，345.8 KB）修复并在浏览器实测验证。推荐优先下载 Windows 版获取完整视觉体验，Web 版仅作快速预览。
-2. **`verify_m32_wave45_abc_A_g3` 基线真实失败（`rc=1`）**：Windows 与 Docker Linux 均复现 `GROUP3_AUDIT_FAILURES=7`（连续刷怪 Mode A 在波次尾声 `_pending_spawns` 残留 `2~4` 项；而 Mode C 为 `0` 失败）。
-3. **Docker Linux 与 Windows 的长局跨平台分叉**：`verify_m32_natural_full_run_hammer`（seed=31）在 Windows 下按预期进化为 `red_purple_t2`（`PASS`），在 Docker Linux 下 Wave 2 末分叉后进化为 `red_t2`（仍击败 Boss 但 `form_ok=false` → `FAIL`）；详见 [test_baseline.md](docs/test_baseline.md) 第六节。
-4. **冷导入 `class_name` 缓存时序**：Docker Linux 首次无 `.godot/` 冷导入返回退出码 `0`，但日志报 33 条 `EvolutionFormData`/`PortNodeData`/`PatchData` Parse Error（后续测试运行可正常加载）。
-5. **3 个门禁脚本未输出字面量 `[PASS]`**：`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal` 使用结构化完成行（`--strict-pass-tag` 会将其判定为 `EMPTY`）。
-6. **`purple_t2` Boss 专项胜率偏低**：`verify_six_forms_boss.gd --runs=5 --seed=17` 中其余 5 形态均 `5/5`，`purple_t2` 为 `2/5`（机制断言 `38/38` 通过）。
-7. **Headless 退出 warning & 轻微 UI 重叠**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；Boss 位于屏幕极高位置时，顶部居中波次文字会与其光环轻微重叠；GitHub Actions CI 工作流尚未在云端线上实测。
+2. **`hammer` 长局跨平台墙钟竞态（Linux 标 `XFAIL` / 偶发 `XPASS`）**：逐帧定位证实前 `3,000` 帧 Windows 与 Docker Linux 完全一致，首分叉发生在 **`f=3001`**，根因为 `scenes/main/Main.gd:168-177` 用真实墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作（详见 [test_baseline.md](docs/test_baseline.md) 6.4）。第二轮 Docker Linux 全量复验中该测试实际通过并如实触发 `XPASS`（退出码 `1`）提醒复核；Windows 本机门禁为 **`18/18 PASS`**（`A_g3` 已通过 `TestSpawner.gd` 方案 ①-b 修复）。
+3. **3 个门禁脚本未输出字面量 `[PASS]`**：`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal` 使用结构化完成行（`--strict-pass-tag` 会将其判定为 `EMPTY`）。
+4. **`purple_t2` Boss 专项胜率偏低**：`verify_six_forms_boss.gd --runs=5 --seed=17` 中其余 5 形态均 `5/5`，`purple_t2` 为 `2/5`（机制断言 `38/38` 通过）。
+5. **Headless 退出 warning & 轻微 UI 重叠**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；Boss 位于屏幕极高位置时，顶部居中波次文字会与其光环轻微重叠；GitHub Actions CI 工作流尚未在云端线上实测。
