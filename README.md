@@ -67,7 +67,7 @@ res://
 │   └── ui/          # MainMenu.tscn、BattleHUD.tscn、IntermissionUI.tscn、PauseMenu.tscn
 ├── assets/shaders/  # hit_flash.gdshader（受击闪白着色器）
 ├── tests/           # 17 个 Godot 自动化测试/实验/截图基准脚本
-├── tools/           # run_tests.py（纯标准库批量运行器）、test_manifest.json、serve_web.py（COOP/COEP 服务）
+├── tools/           # run_tests.py（批量运行器）、test_manifest.json、check_glyphs.py（字形覆盖校验）、serve_web.py（COOP/COEP 服务）
 ├── docs/            # test_baseline.md、test_design_notes.md、images/
 ├── Dockerfile       # debian:bookworm-slim + Godot 4.2.2 Linux headless 评测镜像
 ├── export_presets.cfg
@@ -136,8 +136,9 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
    - `tests/verify_m321_w5_causal.gd:9,426` 通过 `--hitstop=isolated` 显式标注并隔离墙钟顿帧，确保双分支逐帧因果可比。
 4. **运行器防“假通过”判定与导入退出码策略**：
    - `tools/run_tests.py:113-134`（`_classify_single_run`）严格按优先级判定：`TIMEOUT` → `CRASH`（退出码非 0/1/2）→ `ERROR`（即便退出码为 `0`，只要含 `SCRIPT ERROR`/`ERROR:`/`Parse Error`/`Failed to load`，见 `:34-39`）→ `FAIL` → `EMPTY`（门禁零通过标记）→ `DATA`/`PASS`。
-   - `tools/run_tests.py:332` 实现 `--repeat N` 归一化哈希比对，不一致则标 `NONDETERMINISTIC`。
-   - `tools/run_tests.py:137`（`run_import_check`）忽略 Godot 4.2.2 `--import` 退出码（Windows 返回 `1` 无错、Linux 冷导入返回 `0` 却带 33 条 Parse Error，实测证据见 [test_baseline.md](docs/test_baseline.md)），改为扫描日志并白名单 2 条已知无害警告（`:41-45`）。
+   - `tools/run_tests.py` 实现 `--repeat N` 归一化哈希比对，不一致则标 `NONDETERMINISTIC`；并支持按平台生效的 `expected_fail`（必须填写 `reason` 与 `baseline_ref`）：命中预期失败标为 `XFAIL`，意外通过则标为 `XPASS` 并以非零退出码提醒。
+   - `tools/run_tests.py`（`run_import_check`）采用**两遍 `--headless --import --quit` + 日志扫描**判定：Godot 4.2.2 在无 `.godot/` 的冷启动首遍会先解析 `autoload/GameState.gd`，再注册全局 `class_name` 缓存，产生瞬时 Parse Error（且 Linux 下退出码仍为 `0`；Windows 下则可能无错返回 `1`）。因此首遍用于生成 `.godot/global_script_class_cache.cfg`，**仅按第二遍日志**判定成败，并白名单 2 条已知无害 headless 编辑器警告；同时自动在测试输出目录写入 `.gdignore` 防止资产误导入。
+   - `tools/check_glyphs.py`（纯标准库 SFNT `cmap` 解析）校验内置子集字体 `assets/fonts/NotoSansSC-Subset.otf` 对全项目 `.gd`/`.tscn`/`.tres` 字符 100% 覆盖。
 
 ---
 

@@ -134,20 +134,14 @@ def _classify_single_run(
     return "PASS"
 
 
-def run_import_check(
+def _run_single_import_pass(
     godot_bin: str,
     project_dir: pathlib.Path,
-    out_dir: pathlib.Path,
+    log_dir: pathlib.Path,
+    pass_num: int,
     whitelist: tuple[str, ...],
-    timeout_sec: int = 120,
+    timeout_sec: int,
 ) -> dict[str, Any]:
-    """Run headless import check using log-scanning instead of exit code.
-
-    Godot 4.2.2 Windows console returns exit code 1 on --headless --import/--quit
-    even on an empty project with zero errors (verified in docs/test_baseline.md).
-    """
-    log_dir = out_dir / "logs"
-    log_dir.mkdir(parents=True, exist_ok=True)
     cmd = [godot_bin, "--headless", "--import", "--quit", "--path", str(project_dir)]
     t0 = time.perf_counter()
     timed_out = False
@@ -170,8 +164,8 @@ def run_import_check(
         stderr = (exc.stderr or "") if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
     dt = round(time.perf_counter() - t0, 2)
 
-    out_log = log_dir / "_import.stdout.txt"
-    err_log = log_dir / "_import.stderr.txt"
+    out_log = log_dir / f"_import_pass{pass_num}.stdout.txt"
+    err_log = log_dir / f"_import_pass{pass_num}.stderr.txt"
     out_log.write_text(stdout, encoding="utf-8")
     err_log.write_text(stderr, encoding="utf-8")
 
@@ -182,18 +176,56 @@ def run_import_check(
         for line in combined.splitlines()
         if line.strip() and any(w in line for w in whitelist)
     ]
-    ok = (not timed_out) and (not errors)
     return {
-        "ok": ok,
+        "pass": pass_num,
+        "ok": (not timed_out) and (not errors),
         "timed_out": timed_out,
         "exit_code": rc,
-        "exit_code_ignored_note": "Godot 4.2.2 --headless --import/--quit may return 1 without errors; judged by log scan.",
         "duration_sec": dt,
         "error_lines": errors,
         "whitelisted_warnings": whitelisted_hits,
         "stdout_log": str(out_log),
         "stderr_log": str(err_log),
         "command": cmd,
+    }
+
+
+def run_import_check(
+    godot_bin: str,
+    project_dir: pathlib.Path,
+    out_dir: pathlib.Path,
+    whitelist: tuple[str, ...],
+    timeout_sec: int = 120,
+) -> dict[str, Any]:
+    """Run two-pass headless import check using log-scanning instead of exit code.
+
+    Why two passes:
+      On cold starts without .godot/, Godot 4.2.2 parses autoload/GameState.gd
+      before global class_name resources (EvolutionFormData/PortNodeData/PatchData)
+      are written to .godot/global_script_class_cache.cfg, emitting transient Parse
+      Errors during pass 1 while still exiting 0 on Linux (and exiting 1 with zero
+      errors on Windows). Therefore pass 1 primes the cache, and pass 2's log scan
+      determines whether the import is genuinely healthy.
+    """
+    log_dir = out_dir / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    p1 = _run_single_import_pass(godot_bin, project_dir, log_dir, 1, whitelist, timeout_sec)
+    p2 = _run_single_import_pass(godot_bin, project_dir, log_dir, 2, whitelist, timeout_sec)
+
+    # Judge strictly by pass 2 after class_name cache has been generated
+    return {
+        "ok": p2["ok"],
+        "timed_out": p1["timed_out"] or p2["timed_out"],
+        "exit_code": p2["exit_code"],
+        "exit_code_ignored_note": "Two-pass import: pass 1 primes .godot/global_script_class_cache.cfg; pass 2 log scan decides ok (exit code ignored per Godot 4.2.2 quirk).",
+        "duration_sec": round(p1["duration_sec"] + p2["duration_sec"], 2),
+        "error_lines": p2["error_lines"],
+        "whitelisted_warnings": p2["whitelisted_warnings"],
+        "stdout_log": p2["stdout_log"],
+        "stderr_log": p2["stderr_log"],
+        "command": p2["command"],
+        "pass1": p1,
+        "pass2": p2,
     }
 
 
@@ -425,10 +457,11 @@ def _execute_test_entry(
 def _print_table(results: list[dict[str, Any]], import_check: dict[str, Any] | None) -> None:
     if import_check is not None:
         imp_state = "OK" if import_check["ok"] else "ERROR"
+        p1_errs = len(import_check.get("pass1", {}).get("error_lines", []))
+        p2_errs = len(import_check.get("error_lines", []))
         print(
-            f"\n[IMPORT CHECK] status={imp_state} exit_code={import_check['exit_code']} "
-            f"(ignored per policy) t={import_check['duration_sec']:.2f}s "
-            f"errors={len(import_check['error_lines'])} "
+            f"\n[IMPORT CHECK] status={imp_state} (2-pass; pass1_errors={p1_errs}, pass2_errors={p2_errs}) "
+            f"pass2_rc={import_check['exit_code']} (ignored per policy) t={import_check['duration_sec']:.2f}s "
             f"whitelisted_warnings={len(import_check['whitelisted_warnings'])}"
         )
     print("\n" + "=" * 108)
@@ -491,6 +524,11 @@ def main() -> int:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     out_dir = pathlib.Path(args.out).resolve() if args.out else (project_dir / "test_outputs" / f"run_{ts}")
     out_dir.mkdir(parents=True, exist_ok=True)
+    # Prevent Godot from importing test logs/CSVs/screenshots as game assets
+    (out_dir / ".gdignore").touch(exist_ok=True)
+    test_outputs_root = project_dir / "test_outputs"
+    if test_outputs_root.exists():
+        (test_outputs_root / ".gdignore").touch(exist_ok=True)
 
     tests: list[dict[str, Any]] = list(manifest.get("tests", []))
     if args.category != "all":
@@ -583,7 +621,7 @@ def main() -> int:
     if gate_failures:
         print(f"Gate failures ({len(gate_failures)}): {', '.join(gate_failures)}")
     if import_failed:
-        print("Import check FAILED (see logs/_import.stderr.txt)")
+        print("Import check FAILED (see logs/_import_pass2.stderr.txt)")
     return overall_exit
 
 
