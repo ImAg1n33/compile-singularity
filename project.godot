@@ -79,6 +79,10 @@ pause_game={
 2d_physics/layer_5="enemy_projectiles"
 2d_physics/layer_6="fragments"
 
+[gui]
+
+theme/custom_font="res://assets/fonts/NotoSansSC-Subset.otf"
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

@@ -4,7 +4,7 @@
 
 - **试玩链接**：`【itch.io 链接待补】`
 - **演示视频**：`【视频链接待补】`
-- **引擎版本**：Godot `4.2.2.stable.official.15073afe3`（桌面默认 Forward Plus，Web 导出为 GL Compatibility）
+- **引擎版本**：Godot `4.2.2.stable.official.15073afe3`（桌面默认 Forward Plus；Web 导出使用 GL Compatibility，**推荐优先下载 Windows 版体验完整 HDR 辉光，Web 版定位为快速预览**）
 - **开发方式**：**Coding Agent 负责编码，本人负责需求拆解、验收条件设计与结果审核**
 
 ---
@@ -149,7 +149,7 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 
 ## 七、已知问题与限制（均如实记录，未掩盖）
 
-1. **Web 导出中文字体缺失（豆腐块）**：工程未内置 `.ttf`/`.otf` 中文字体，依赖系统字体回退。Windows 桌面版正常；Web 版（GL Compatibility）在浏览器实测中全部中文渲染为十六进制方框，且 Bloom 光晕较弱（留存截图：`test_outputs/step5_web_check/web_wave1_tofu_issue.png`）。
+1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕明显弱于 Windows Forward Plus 版；中文字体缺失问题已通过内置子集化 `NotoSansSC-Subset.otf`（OFL 许可，345.8 KB）修复并在浏览器实测验证。推荐优先下载 Windows 版获取完整视觉体验，Web 版仅作快速预览。
 2. **`verify_m32_wave45_abc_A_g3` 基线真实失败（`rc=1`）**：Windows 与 Docker Linux 均复现 `GROUP3_AUDIT_FAILURES=7`（连续刷怪 Mode A 在波次尾声 `_pending_spawns` 残留 `2~4` 项；而 Mode C 为 `0` 失败）。
 3. **Docker Linux 与 Windows 的长局跨平台分叉**：`verify_m32_natural_full_run_hammer`（seed=31）在 Windows 下按预期进化为 `red_purple_t2`（`PASS`），在 Docker Linux 下 Wave 2 末分叉后进化为 `red_t2`（仍击败 Boss 但 `form_ok=false` → `FAIL`）；详见 [test_baseline.md](docs/test_baseline.md) 第六节。
 4. **冷导入 `class_name` 缓存时序**：Docker Linux 首次无 `.godot/` 冷导入返回退出码 `0`，但日志报 33 条 `EvolutionFormData`/`PortNodeData`/`PatchData` Parse Error（后续测试运行可正常加载）。
