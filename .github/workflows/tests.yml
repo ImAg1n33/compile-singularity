@@ -1,0 +1,57 @@
+name: Godot Gate Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.2.2-stable
+
+jobs:
+  gate-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: godot_bin
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot ${{ env.GODOT_VERSION }} Linux binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p godot_bin
+          curl -fSL --retry 1 --retry-delay 3 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot_extract
+          mv "/tmp/godot_extract/Godot_v${GODOT_VERSION}_linux.x86_64" godot_bin/godot
+          chmod +x godot_bin/godot
+          rm -rf /tmp/godot.zip /tmp/godot_extract
+
+      - name: Print Godot version
+        run: ./godot_bin/godot --version
+
+      - name: Run gate tests via run_tests.py (log-scan import policy)
+        run: |
+          python3 tools/run_tests.py \
+            --godot "$PWD/godot_bin/godot" \
+            --import-first \
+            --category gate \
+            --jobs 2 \
+            --out test_outputs/ci
+
+      - name: Upload test summary and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-gate-results
+          path: test_outputs/ci/
+          if-no-files-found: warn

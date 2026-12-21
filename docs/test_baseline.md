@@ -139,3 +139,57 @@
   - `--repeat 2` 确定性复验：`verify_m321_chain_accounting` 两次运行退出码与归一化哈希完全一致，判定 `PASS`（退出码 `0`）。
   - `--strict-pass-tag` 严格标签检查：对无字面量 `[PASS]` 的 `verify_m32_natural_full_run_defeat_loop` 实测判定为 `EMPTY`（退出码 `1`，`rc=0, PASS=0, FAIL=0`）。
 
+---
+
+## 六、Step 4 Docker Linux 跨平台门禁对比
+
+- 镜像：`compile-singularity-test`（基于 `debian:bookworm-slim` + 官方 `Godot_v4.2.2-stable_linux.x86_64.zip`，版本 `4.2.2.stable.official.15073afe3`）
+- Docker 守护进程：`29.7.2 / linux`（WSL2 模式）
+- 执行命令：`docker run --rm -v "D:\rougelike\test_outputs\step4_docker:/out" compile-singularity-test python3 tools/run_tests.py --import-first --category gate --jobs 4 --out /out`
+- 汇总结果：`total=18 (PASS=16, FAIL=2)`，`DOCKER_RUN_EXIT=1`，总耗时 `4m59s`。
+
+### 6.1 导入阶段跨平台差异（重大发现）
+
+| 平台 | 退出码 | 日志扫描结果 | 说明 |
+| :--- | :---: | :--- | :--- |
+| Windows（热缓存 `.godot/`） | `1` | `ok=true, errors=0, wl=2` | 退出码为 `1` 但零错误 |
+| Docker Linux（冷启动无 `.godot/`） | `0` | **`ok=false, errors=33, wl=2`** | 退出码为 `0`，但首遍解析 `autoload/GameState.gd` 时因 `.godot/global_script_class_cache.cfg` 尚未生成，报告 33 条 `EvolutionFormData`/`PortNodeData`/`PatchData` Parse Error；随后 18 项测试均能正常加载 `GameState.gd`（`errors=0`） |
+
+> 这一对比直接证明：**不能依赖 Godot `--import` 退出码判定导入成败**（Windows 误报 `1`，Linux 冷导入在 33 条 Parse Error 下仍返回 `0`），必须做日志扫描。
+
+### 6.2 18 项门禁测试逐项对比（Windows vs Docker Linux）
+
+| 名称 | Windows | Docker Linux | 差异说明 |
+| :--- | :---: | :---: | :--- |
+| `verify_bugfix_m25` | `PASS` (2.32s, 25P) | `PASS` (1.48s, 25P) | 完全一致 |
+| `verify_m3` | `PASS` (2.40s, 54P) | `PASS` (1.58s, 54P) | 完全一致 |
+| `verify_m321_chain_accounting` | `PASS` (2.88s, 8P) | `PASS` (2.54s, 8P) | 完全一致 |
+| `verify_m32_p1_hud` | `PASS` (2.50s, 43P) | `PASS` (1.57s, 43P) | 完全一致 |
+| `verify_m32_p1_pause` | `PASS` (3.79s, 83P) | `PASS` (4.09s, 83P) | 完全一致 |
+| `verify_m32_p2_focus_p08` | `PASS` (10.46s, 82P) | `PASS` (10.85s, 82P) | 完全一致 |
+| `verify_p0` | `PASS` (2.38s, 30P, w=0) | `PASS` (2.05s, 30P, w=1) | 仅 ObjectDB warning 出现与否不同 |
+| `verify_p1` | `PASS` (2.37s, 58P) | `PASS` (2.13s, 58P) | 完全一致 |
+| `verify_p2_features` | `PASS` (2.57s, 44P) | `PASS` (2.13s, 44P) | 完全一致 |
+| `verify_six_forms_boss` | `PASS` (10.79s, 38P, w=1) | `PASS` (9.37s, 38P, w=0) | 仅 ObjectDB warning 出现与否不同 |
+| **`verify_m32_natural_full_run_hammer`** | **`PASS`** (43.71s) | **`FAIL`** (45.62s) | **跨平台分叉**：见下 |
+| `verify_m32_natural_full_run_purple` | `PASS` (44.59s, w=1) | `PASS` (45.91s, w=0) | 仅 ObjectDB warning 出现与否不同 |
+| `verify_m32_natural_full_run_blue` | `PASS` (45.58s) | `PASS` (48.57s) | 完全一致 |
+| `verify_m32_natural_full_run_defeat_loop` | `PASS` (8.44s) | `PASS` (7.68s) | 完全一致 |
+| `verify_m32_wave45_abc_A_g1` | `PASS` (235.16s) | `PASS` (248.08s) | 完全一致 |
+| `verify_m32_wave45_abc_A_g3` | `FAIL` (231.58s) | `FAIL` (236.29s) | 两平台均真实失败（Mode A 尾声 `remP`） |
+| `verify_m32_wave45_abc_C_g3` | `PASS` (231.87s) | `PASS` (237.96s) | 完全一致 |
+| `verify_m321_w5_causal_C480` | `PASS` (72.66s) | `PASS` (89.54s) | 完全一致 |
+
+**`verify_m32_natural_full_run_hammer`（seed=31）跨平台分叉明细**：
+
+- Wave 1 完全相同（`spawned=28, kills=26, e=[10, 1, 4]`），Wave 2 一阶进化时刻相同（`t=38.8s, form=red_t1`）。
+- **Wave 2 末首次分叉**（同样 `spawned=75, kills=89`）：
+  - Windows：`e=[11, 0, 0]`, `dets=13`, `maxchain=12` → Wave 3 进化为 `red_purple_t2`（`t2=96.1s`），`form_ok=true`，最终 `VICTORY`（`PASS`）。
+  - Docker Linux：`e=[9, 0, 0]`, `dets=9`, `maxchain=10` → Wave 3 进化为 `red_t2`（`t2=116.2s`），虽仍击败 Boss（`outcome=VICTORY, phases_ok=true, kills=609, max_chain=16`），但因形态与预期 `red_purple_t2` 不符，判定 **`form_ok=false` / `FAIL`**。
+- 原因判断：跨平台浮点运算/定时器微小差异在长时间实时自动战斗中导致个别帧引爆或拾取顺序偏移，进而滚雪球影响了补丁/端口/形态进化路径；未修改任何游戏代码或测试脚本。
+- GitHub Actions CI 工作流（`.github/workflows/tests.yml`）已完成编写，但**未在 GitHub Actions 线上实测**（按约束未推送远程仓库）。
+
+### 6.3 其他发现
+
+- `test_outputs/` 目录未放置 `.gdignore`，因此 Godot 导出时会把 `test_outputs/` 下产生的 `.csv` 作为项目资产触发 `reimport`（不影响导出成功，且 `export_presets.cfg` 已设置 `exclude_filter` 排除）。如需彻底避免，可后续在 `test_outputs/` 写入空 `.gdignore` 文件。
+
