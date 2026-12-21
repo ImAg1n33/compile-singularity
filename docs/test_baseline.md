@@ -1,0 +1,125 @@
+# 测试基线报告（Step 1 Baseline）
+
+本报告记录了在不修改任何游戏代码与 `tests/` 脚本的前提下，于 Windows 本机对 `D:\rougelike\tests\` 下全部 **17 个 GDScript 测试脚本**（共 23 次主批次调用 + 2 次延长超时补跑）的真实执行基线。
+
+- 测试日期：2026-12-21
+- 引擎路径：`D:\godot\Godot_v4.2.2-stable_win64_console.exe`
+- 引擎版本：`4.2.2.stable.official.15073afe3`
+- Python 路径：`C:\Users\Lee\miniconda3\python.exe`（`Python 3.13.12`）
+- Git 路径：`D:\Git\cmd\git.exe`（`git version 2.53.0.windows.2`）
+- 渲染设备（窗口测试）：`Vulkan API 1.4.351 - Forward+ - NVIDIA GeForce GTX 1660 Ti`
+- 原始日志位置：`test_outputs/step1_baseline/logs/`（已被 `.gitignore` 忽略，不入库）
+
+---
+
+## 一、Step 0 导入退出码现象与空工程对照实验
+
+在 Step 0 执行工程导入检查时，发现 **Godot 4.2.2 Windows 控制台版本在 `--headless --quit` 与 `--headless --import` 模式下，即使没有任何脚本错误，进程退出码仍返回 `1`**：
+
+| 命令 | 退出码 | stderr 关键内容 |
+| :--- | :---: | :--- |
+| `Godot_v4.2.2-stable_win64_console.exe --headless --quit --path d:\rougelike` | `1` | （空） |
+| `Godot_v4.2.2-stable_win64_console.exe --headless --import --path d:\rougelike` | `1` | 2 条已知无害编辑器警告（见下） |
+| 空工程对照（仅 3 行 `project.godot`）`--headless --import` | `1` | （空） |
+| 测试脚本对照 `verify_m321_chain_accounting.gd`（显式 `quit(0)`） | `0` | 仅 `WARNING: ObjectDB instances leaked at exit` |
+
+已知的 2 条无害 headless 编辑器警告（后续在 `tools/run_tests.py`、`Dockerfile` 和 CI 中加入白名单，不当作错误）：
+
+1. `WARNING: Custom cursor shape not supported by this display server.`
+2. `WARNING: 项目设置中启用了 blend 文件的导入，但是编辑器设置中没有配置 Blender 的路径。不会导入 blend 文件。`
+
+**处理策略**：`tools/run_tests.py --import-first`、`Dockerfile` 与 `.github/workflows/tests.yml` 中的导入步骤**不以退出码判定成败**，改为扫描 stdout/stderr 是否存在 `SCRIPT ERROR`、`Parse Error`、`Failed to load` 或未加白名单的 `ERROR:`。
+
+---
+
+## 二、全部 17 个测试脚本实测基线表
+
+统一调用前缀（窗口测试去掉 `--headless`）：
+`D:\godot\Godot_v4.2.2-stable_win64_console.exe [--headless] --fixed-fps 60 --path D:\rougelike --script <脚本> [-- <参数>]`
+
+### 2.1 门禁类（13 个脚本，共 18 次主批次调用 + 1 次拆分补跑）
+
+| # | 名称 | 脚本与参数 | 退出码 | 耗时 (s) | `[PASS]` | `[FAIL]` | stderr / 告警 | 关键输出摘要 |
+| :-: | :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
+| 1 | `verify_bugfix_m25` | `res://tests/verify_bugfix_m25.gd` | `0` | 1.70 | 25 | 0 | ObjectDB leak warning | `25 checks, 0 failures` |
+| 2 | `verify_m3` | `res://tests/verify_m3.gd` | `0` | 1.90 | 54 | 0 | ObjectDB leak warning | `54 checks, 0 failures` |
+| 3 | `verify_m321_chain_accounting` | `res://tests/verify_m321_chain_accounting.gd` | `0` | 2.17 | 8 | 0 | ObjectDB leak warning | `8 checks, 0 failures` |
+| 4 | `verify_m32_p1_hud` | `res://tests/verify_m32_p1_hud.gd` | `0` | 1.80 | 43 | 0 | ObjectDB leak warning | `43 checks, 0 failures` |
+| 5 | `verify_m32_p1_pause` | `res://tests/verify_m32_p1_pause.gd` | `0` | 3.01 | 83 | 0 | ObjectDB leak warning | `83 checks, 0 failures` |
+| 6 | `verify_m32_p2_focus_p08` | `res://tests/verify_m32_p2_focus_p08.gd` | `0` | 8.39 | 82 | 0 | 无 | `obj_delta_r3_r10=-9 node_delta_r3_r10=0 orphan_r10=0`；`82 checks, 0 failures` |
+| 7 | `verify_p0` | `res://tests/verify_p0.gd` | `0` | 2.01 | 30 | 0 | ObjectDB leak warning | `30 checks, 0 failures` |
+| 8 | `verify_p1` | `res://tests/verify_p1.gd` | `0` | 2.21 | 58 | 0 | 无 | `58 checks, 0 failures` |
+| 9 | `verify_p2_features` | `res://tests/verify_p2_features.gd` | `0` | 2.19 | 44 | 0 | ObjectDB leak warning | `44 checks, 0 failures` |
+| 10 | `verify_six_forms_boss` | `res://tests/verify_six_forms_boss.gd -- --runs=5 --seed=17` | `0` | 7.95 | 38 | 0 | ObjectDB leak warning | `38 checks, 0 failures`；胜率：红/蓝/红蓝/红紫/蓝紫均 `5/5`，`purple_t2` 为 `2/5` |
+| 11a | `verify_m32_natural_full_run_hammer` | `res://tests/verify_m32_natural_full_run.gd -- hammer 31` | `0` | 28.80 | 0\* | 0 | ObjectDB leak warning | `outcome=VICTORY` `form=red_purple_t2` `kills=629` `max_chain=13` `VICTORY_MENU_REPLAY at_menu=true start2_clean=true form_ok=true phases_ok=true` |
+| 11b | `verify_m32_natural_full_run_purple` | `res://tests/verify_m32_natural_full_run.gd -- purple 17` | `0` | 29.53 | 0\* | 0 | ObjectDB leak warning | `outcome=VICTORY` `form=purple_t2` `kills=642` `max_chain=6` `VICTORY_MENU_REPLAY ... form_ok=true phases_ok=true` |
+| 11c | `verify_m32_natural_full_run_blue` | `res://tests/verify_m32_natural_full_run.gd -- blue 17` | `0` | 29.73 | 0\* | 0 | 无 | `outcome=VICTORY` `form=blue_t2` `kills=647` `max_chain=10` `VICTORY_MENU_REPLAY ... form_ok=true phases_ok=true` |
+| 11d | `verify_m32_natural_full_run_defeat_loop` | `res://tests/verify_m32_natural_full_run.gd -- defeat_loop 17` | `0` | 6.25 | 0\* | 0 | ObjectDB leak warning | `outcome=DEFEAT` `kills=130` `DEFEAT_LOOP_UI go_vis=true retry_ok=true pause_ok=true menu_ok=true` |
+| 12a | `verify_m32_wave45_abc_A_g1` | `res://tests/verify_m32_wave45_abc.gd -- --mode=A --group=1 --out=...` | `0` | 157.01 | 0\* | 0 | ObjectDB leak warning | `waves_A.csv rows=18`；`WAVE45 AC DONE mode=A group=1 failures=0` |
+| 12b | `verify_m32_wave45_abc_A_g3` | `res://tests/verify_m32_wave45_abc.gd -- --mode=A --group=3 --out=...` | **`1`** | 153.19 | 0\* | 0 | 无 | **`GROUP3_AUDIT_FAILURES=7`**；Mode A 下 10 个端口审计中有 7 个在波次结束时 `remP=2..4`（详见第 4 节） |
+| 12c | `verify_m32_wave45_abc_C_all` | `res://tests/verify_m32_wave45_abc.gd -- --mode=C --group=all --out=...` | `TIMEOUT` | 360.02 | 0\* | 0 | 无 | 360s 超时前已写出 `waves_C.csv (18行)`、`causal_C.csv (6行)` 及 holdout 前 17/18 行 |
+| 12d | `verify_m32_wave45_abc_C_g3`（补跑） | `res://tests/verify_m32_wave45_abc.gd -- --mode=C --group=3 --out=...` | `0` | 152.18 | 0\* | 0 | ObjectDB leak warning | `holdout_C.csv rows=18`；**`GROUP3_AUDIT_FAILURES=0`**；10/10 端口审计 `ok=true`、`remP=0` |
+| 13 | `verify_m321_w5_causal_C480` | `res://tests/verify_m321_w5_causal.gd -- --mode=C --protocol=formal --hitstop=isolated --seeds=17,31,59 --tag=C480 --out=...` | `0` | 48.72 | 0\* | 0 | ObjectDB leak warning | `WROTE_W5_CAUSAL ... failures=0` |
+
+> **说明（\*）**：10 个标准断言门禁脚本合计 **`465` 条 `[PASS]`、`0` 条 `[FAIL]`、`0` 条 `ERROR:`/`SCRIPT ERROR`**。带 `*` 的 3 个脚本（`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal`）**不打印字面量 `[PASS]` 标签**，而是输出结构化完成标记并按退出码 `0/1/2` 判定。
+
+### 2.2 实验 / 报告类（3 个脚本）
+
+| # | 名称 | 脚本与参数 | 退出码 | 耗时 (s) | stderr / 告警 | 关键输出摘要 |
+| :-: | :--- | :--- | :---: | :---: | :--- | :--- |
+| 14 | `verify_m321_w4_detour` | `res://tests/verify_m321_w4_detour.gd -- --mode=C --seeds=17,31,59 --out=...` | `0` | 91.47 | 无 | `WROTE_W4_DETOUR ... rows=12` |
+| 15a | `verify_m32_six_forms_w45_economy` | `res://tests/verify_m32_six_forms_w45_economy.gd -- --out=...` | `TIMEOUT` | 360.03 | 无 | 360s 超时前已输出 44 行 `ECON_ROW` |
+| 15b | `verify_m32_six_forms_w45_economy`（900s 补跑） | 同上，`--out=...\economy_900s` | `0` | 735.46 | ObjectDB leak warning | `WROTE_ECONOMY_CSV ... rows=88` |
+| 16 | `verify_p2_wave45_ab` | `res://tests/verify_p2_wave45_ab.gd` | `0` | 38.18 | 无 | `P2-11 A/B COMPARISON COMPLETE (18 trials)` |
+
+### 2.3 需要窗口类（1 个脚本，含 `--headless` 拒绝验证）
+
+| # | 名称 | 模式 | 退出码 | 耗时 (s) | stderr / 告警 | 关键输出摘要 |
+| :-: | :--- | :---: | :---: | :---: | :--- | :--- |
+| 17a | `verify_visual_and_perf` | `--headless` 探测 | `2` | 0.99 | 无 | 检测到 `DisplayServer == "headless"` 后按预期退出码 `2` 拒绝执行 |
+| 17b | `verify_visual_and_perf` | 窗口渲染 | `0` | 16.07 | 无 | 生成 **23 张** PNG（1280×720 与 1920×1080），`err=0`；A-B-B-A 性能基准完成（见下） |
+
+**窗口模式 A-B-B-A 性能基准（70 敌 + 100 碎片，`n=180` 帧/阶段）**：
+
+| 阶段 | `enabled`（连锁预览开启） | `P50` | `P95` |
+| :-: | :---: | :---: | :---: |
+| A1 | `false` | `8.649 ms` | `9.689 ms` |
+| B1 | `true` | `9.153 ms` | `10.093 ms` |
+| B2 | `true` | `9.714 ms` | `10.545 ms` |
+| A2 | `false` | `9.266 ms` | `11.006 ms` |
+
+---
+
+## 三、分类核对与输出格式发现
+
+与根据代码推断的三类划分对比：
+
+- **完全一致**：13 个门禁类、3 个实验/报告类、1 个需要窗口类，退出码语义均符合预期（`verify_visual_and_perf` 在 `--headless` 下正确返回 `2`）。
+- **重要格式差异（防“假通过”检查需关注）**：
+  - `verify_m32_natural_full_run.gd`、`verify_m32_wave45_abc.gd`、`verify_m321_w5_causal.gd` 3 个门禁脚本**不输出字面量 `[PASS]`**，分别以 `VICTORY_MENU_REPLAY ...` / `DEFEAT_LOOP_UI ...`、`M3.2.1 WAVE45 AC DONE ... failures=0`、`WROTE_W5_CAUSAL ... failures=0` 作为结构化完成标记。
+  - 在 `tools/test_manifest.json` 中，这 3 个脚本单独声明了 `pass_pattern`（并标注 `pass_pattern_note`），其余 10 个标准门禁脚本严格使用默认的 `\[PASS\]` 检查；同时 `tools/run_tests.py` 提供 `--strict-pass-tag` 开关以审计字面量 `[PASS]` 一致性。
+- **超时基线发现**：`verify_m32_wave45_abc --mode=C --group=all`（3 组串联 >360s）和 `verify_m32_six_forms_w45_economy`（实测 `735.46s`）超过 360s 默认上限；在 `tools/test_manifest.json` 中已拆分 `wave45_abc` 为按组运行（各 `300s`），并将 `economy` 设为 `1200s`。
+
+---
+
+## 四、发现的问题清单（需本人决定，未修改任何游戏代码或 `tests/`）
+
+1. **Mode A Group 3 端口审计 `remP=2..4` 失败（真实退出码 `1`）**：
+   - 现象：`verify_m32_wave45_abc.gd --mode=A --group=3` 在 10 个端口审计中有 7 个在波次结束瞬间 `_pending_spawns` 仍残留 `2~4` 个待落点条目，触发 `GROUP3_AUDIT_FAILURES=7`；而 Mode C（`--mode=C --group=3`）为 `0` 失败（10/10 `remP=0`）。
+   - 原因判断：原连续刷怪模式（Mode A）在波次尾声仍持续向预警队列压入新刷怪条目，直到 `stop_wave()` 之前尚未消耗完；Mode C 采用分段预设事件预算，尾声留白可排空。
+   - 建议：决定是否在 `TestSpawner.gd` 的 Mode A 尾声停止继续入队，或在审计中区分“波次结束前已入队待取消数”。
+2. **`purple_t2` 在 Boss 专项夹具胜率为 `2/5`**：
+   - 现象：`verify_six_forms_boss.gd --runs=5 --seed=17` 中，红/蓝/红蓝/红紫/蓝紫均为 `5/5`，`purple_t2` 为 `2/5`（机制断言本身 `38/38` 通过）。
+   - 原因判断：属已有数值/AI 表现特征（如紫系自爆小虫依赖近身/病毒结算且不含红系消弹与蓝系高机动），非崩溃或断言错误。
+3. **Headless 模式下 `WARNING: ObjectDB instances leaked at exit`**：
+   - 现象：多数 headless 测试退出时在 stderr 打印 1 行 `ObjectDB instances leaked at exit`（来自 Dummy 音频驱动下 `AudioStreamWAV`/播放线程资源），不含 `ERROR:`/`SCRIPT ERROR`。
+   - 建议：若后续需彻底静默，可检查 `AudioManager.gd` 在 `_exit_tree()` 中显式清理池化播放器与流引用。
+4. **Windows 控制台下 `verify_m32_natural_full_run` 中文端口名乱码**：
+   - 现象：`ports=["锟斤拷..."]`（仅影响日志文本显示，不影响 `VICTORY`/`DEFEAT` 判定）。
+   - 原因判断：Windows 控制台 stdout 编码差异（UTF-8/GBK）。
+5. **3 个门禁脚本未统一输出字面量 `[PASS]`**：
+   - `verify_m32_natural_full_run.gd`、`verify_m32_wave45_abc.gd`、`verify_m321_w5_causal.gd` 目前使用自定义结构化行，建议后续可补充统一 `[PASS]`/`[FAIL]` 汇总行。
+6. **`verify_p2_wave45_ab.gd` 内嵌中文端口名存在编码乱码**：
+   - 在读取文件头时可见 `port_name` 字符串已呈 UTF-8 误解码字形（如 `鍧囪　...`），但不影响数值对照实验逻辑。
+7. **Boss 战顶部 HUD 文字轻微被 Boss 顶部光环穿过**：
+   - 在 `after_boss_p2_1280.png` 中，`BossPanel` 已按设计避让到底部，但顶部居中的 `WAVE 6/6 · [BOSS 决战]` 标签在 Boss 处于极高位置时会与其白金光环重叠；属轻微视觉瑕疵，未修改。

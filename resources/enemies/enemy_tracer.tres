@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/EnemyData.gd" id="1_enemy_data"]
+
+[resource]
+script = ExtResource("1_enemy_data")
+enemy_id = &"tracer"
+display_name = "蓝·追踪探针"
+color_type = 2
+max_hp = 18.0
+move_speed = 175.0
+contact_damage = 8.0
+projectile_damage = 10.0
+drop_count = 1
+fragment_value = 1
+base_color = Color(0, 0.898039, 1, 1)
+body_radius = 14.0

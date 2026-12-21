@@ -1,0 +1,499 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/BattleHUD.gd" id="1_hud"]
+
+[node name="BattleHUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 72.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="TopMargin" type="MarginContainer" parent="Root/TopPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 8
+
+[node name="TopVBox" type="VBoxContainer" parent="Root/TopPanel/TopMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="StatusRow" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="HPBox" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HPLabel" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "HP"
+
+[node name="HPBar" type="ProgressBar" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox"]
+custom_minimum_size = Vector2(180, 16)
+layout_mode = 2
+size_flags_vertical = 4
+value = 100.0
+show_percentage = false
+
+[node name="HPValue" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox"]
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "100/100"
+
+[node name="ShieldLabel" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox"]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = ""
+
+[node name="StatsLabel" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.75, 0.85, 0.98, 1)
+theme_override_font_sizes/font_size = 14
+text = "WAVE 1/6  00:35 | 敌:0/25 | 击杀:0"
+horizontal_alignment = 1
+
+[node name="FormLabel" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/StatusRow"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "[0阶] 空白核心"
+horizontal_alignment = 2
+
+[node name="EnergyRow" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 26
+alignment = 1
+
+[node name="RedBox" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="RedTitle" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/RedBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.180392, 0.329412, 1)
+theme_override_font_sizes/font_size = 13
+text = "红·强攻"
+
+[node name="RedBar" type="ProgressBar" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/RedBox"]
+custom_minimum_size = Vector2(145, 13)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 15.0
+show_percentage = false
+
+[node name="RedValue" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/RedBox"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "0/15"
+
+[node name="BlueBox" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BlueTitle" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/BlueBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "蓝·追踪"
+
+[node name="BlueBar" type="ProgressBar" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/BlueBox"]
+custom_minimum_size = Vector2(145, 13)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 15.0
+show_percentage = false
+
+[node name="BlueValue" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/BlueBox"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "0/15"
+
+[node name="PurpleBox" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="PurpleTitle" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/PurpleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.721569, 0.2, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "紫·蠕虫"
+
+[node name="PurpleBar" type="ProgressBar" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/PurpleBox"]
+custom_minimum_size = Vector2(145, 13)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 15.0
+show_percentage = false
+
+[node name="PurpleValue" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/EnergyRow/PurpleBox"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.65, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "0/15"
+
+[node name="OverloadRow" type="HBoxContainer" parent="Root/TopPanel/TopMargin/TopVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="OverloadTitle" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/OverloadRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "过载奇点"
+
+[node name="OverloadBar" type="ProgressBar" parent="Root/TopPanel/TopMargin/TopVBox/OverloadRow"]
+custom_minimum_size = Vector2(280, 14)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 35.0
+show_percentage = false
+
+[node name="OverloadValue" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/OverloadRow"]
+custom_minimum_size = Vector2(68, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.56, 1)
+theme_override_font_sizes/font_size = 13
+text = "0 / 35"
+
+[node name="OverloadStackLabel" type="Label" parent="Root/TopPanel/TopMargin/TopVBox/OverloadRow"]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.79, 0.85, 0.93, 1)
+theme_override_font_sizes/font_size = 13
+text = "满 35 触发 6s 奇点超频"
+
+[node name="BossPanel" type="PanelContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -56.0
+offset_right = 230.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="BossMargin" type="MarginContainer" parent="Root/BossPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 2
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 2
+
+[node name="BossVBox" type="VBoxContainer" parent="Root/BossPanel/BossMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 1
+
+[node name="BossTopRow" type="HBoxContainer" parent="Root/BossPanel/BossMargin/BossVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossNameLabel" type="Label" parent="Root/BossPanel/BossMargin/BossVBox/BossTopRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = "核心杀毒网关 [P1 · 白金弹幕]"
+
+[node name="BossHPValue" type="Label" parent="Root/BossPanel/BossMargin/BossVBox/BossTopRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "2200 / 2200"
+
+[node name="BossHPBar" type="ProgressBar" parent="Root/BossPanel/BossMargin/BossVBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_font_sizes/font_size = 1
+max_value = 2200.0
+value = 2200.0
+show_percentage = false
+
+[node name="CompileBanner" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -280.0
+offset_top = 132.0
+offset_right = 280.0
+offset_bottom = 178.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="CompileLabel" type="Label" parent="Root/CompileBanner"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = ">> COMPILE COMPLETE: [赤红·强攻协议]"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DetonatePanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -76.0
+offset_right = 295.0
+offset_bottom = -18.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="DetonateMargin" type="MarginContainer" parent="Root/DetonatePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 8
+
+[node name="DetonateVBox" type="VBoxContainer" parent="Root/DetonatePanel/DetonateMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="DetonateStatus" type="Label" parent="Root/DetonatePanel/DetonateMargin/DetonateVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.482353, 1, 0.698039, 1)
+theme_override_font_sizes/font_size = 14
+text = "[右键/空格] 连锁引爆 READY"
+
+[node name="DetonateBar" type="ProgressBar" parent="Root/DetonatePanel/DetonateMargin/DetonateVBox"]
+custom_minimum_size = Vector2(240, 10)
+layout_mode = 2
+max_value = 0.8
+value = 0.8
+show_percentage = false
+
+[node name="PatchesLabel" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -390.0
+offset_top = -64.0
+offset_right = -18.0
+offset_bottom = -42.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.76, 0.9, 1, 0.9)
+theme_override_font_sizes/font_size = 12
+text = "已装补丁: 无"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TutorialPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -310.0
+offset_top = -118.0
+offset_right = 310.0
+offset_bottom = -82.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="TutorialLabel" type="Label" parent="Root/TutorialPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 0.92)
+theme_override_font_sizes/font_size = 13
+text = "WASD 移动（全自动索敌） · 同色再满强化/异色融合 · 空格/右键 引爆最近碎片沿同色传导"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HelpLabel" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -390.0
+offset_top = -40.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.58, 0.68, 0.85, 0.85)
+theme_override_font_sizes/font_size = 12
+text = "WASD 移动 | 空格/右键 引爆 | Esc 暂停 | F1 重开"
+horizontal_alignment = 2
+
+[node name="GameOverOverlay" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.08, 0.84)
+
+[node name="CenterBox" type="CenterContainer" parent="Root/GameOverOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameOverVBox" type="VBoxContainer" parent="Root/GameOverOverlay/CenterBox"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="GameOverTitle" type="Label" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.180392, 0.329412, 1)
+theme_override_font_sizes/font_size = 36
+text = ">> CORE TERMINATED"
+horizontal_alignment = 1
+
+[node name="GameOverStats" type="Label" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "波次: 1/6"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="GameOverPatches" type="Label" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.9, 1, 0.92)
+theme_override_font_sizes/font_size = 14
+text = "已装补丁：无"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="GameOverButtons" type="HBoxContainer" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="RetryBtn" type="Button" parent="Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons"]
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+text = "再来一局"
+
+[node name="MenuBtn" type="Button" parent="Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons"]
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+text = "返回主菜单"
+
+[node name="VictoryOverlay" type="ColorRect" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.05, 0.09, 0.86)
+
+[node name="CenterBox" type="CenterContainer" parent="Root/VictoryOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VictoryVBox" type="VBoxContainer" parent="Root/VictoryOverlay/CenterBox"]
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="VictoryTitle" type="Label" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_font_sizes/font_size = 36
+text = ">> SINGULARITY ACHIEVED · 通关成功!"
+horizontal_alignment = 1
+
+[node name="VictoryStats" type="Label" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "总时长: 00:00"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="VictoryPatches" type="Label" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.94, 0.86, 0.95)
+theme_override_font_sizes/font_size = 14
+text = "已装补丁：无"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="VictoryButtons" type="HBoxContainer" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="RetryBtn" type="Button" parent="Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryButtons"]
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+text = "再来一局"
+
+[node name="MenuBtn" type="Button" parent="Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryButtons"]
+custom_minimum_size = Vector2(150, 44)
+layout_mode = 2
+text = "返回主菜单"

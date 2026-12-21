@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/player/weapons/BlankWeapon.gd" id="1_blank_weapon"]
+
+[node name="BlankWeapon" type="Node2D"]
+script = ExtResource("1_blank_weapon")

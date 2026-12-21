@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/Boss.gd" id="1_boss"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_boss"]
+radius = 54.0
+
+[node name="Boss" type="CharacterBody2D"]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_boss")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_boss")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="OuterRing" type="Line2D" parent="VisualRoot"]
+closed = true
+width = 4.5
+default_color = Color(1.65, 1.35, 0.65, 1)
+
+[node name="InnerPoly" type="Polygon2D" parent="VisualRoot"]
+color = Color(0.94, 0.96, 1, 0.28)
+
+[node name="InnerLine" type="Line2D" parent="VisualRoot"]
+closed = true
+width = 3.8
+default_color = Color(1.85, 1.88, 2, 1)

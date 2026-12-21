@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/enemies/BaseEnemy.gd" id="1_base_enemy"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
+radius = 17.0
+
+[node name="BaseEnemy" type="CharacterBody2D"]
+z_index = 6
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_base_enemy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_enemy")
+
+[node name="VisualRoot" type="Node2D" parent="."]
+
+[node name="FillPoly" type="Polygon2D" parent="VisualRoot"]
+
+[node name="CorePoly" type="Polygon2D" parent="VisualRoot"]
+
+[node name="OutlineLine" type="Line2D" parent="VisualRoot"]
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2

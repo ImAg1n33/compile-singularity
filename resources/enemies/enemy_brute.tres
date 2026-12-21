@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/enemies/EnemyData.gd" id="1_enemy_data"]
+
+[resource]
+script = ExtResource("1_enemy_data")
+enemy_id = &"brute"
+display_name = "红·防火墙"
+color_type = 1
+max_hp = 35.0
+move_speed = 135.0
+contact_damage = 12.0
+projectile_damage = 0.0
+drop_count = 1
+fragment_value = 1
+base_color = Color(1, 0.180392, 0.329412, 1)
+body_radius = 17.0

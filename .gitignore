@@ -1,0 +1,29 @@
+# Godot 4 generated files
+.godot/
+*.translation
+
+# Exports & build artifacts
+build/
+*.pck
+*.exe
+*.zip
+*.tpz
+
+# Local test outputs & logs
+test_outputs/
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS & editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

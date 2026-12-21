@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EvolutionFormData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/forms/EvolutionFormData.gd" id="1_form_data"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/RedSlashWeapon.tscn" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_form_data")
+form_id = &"red_t1"
+display_name = "赤红·强攻协议"
+tier = 1
+color_type = 1
+weapon_scene = ExtResource("2_weapon")
+move_speed_multiplier = 1.1
+attack_speed_multiplier = 1.0
+max_hp_bonus = 20.0
+range_multiplier = 0.8
+core_color = Color(1, 0.180392, 0.329412, 1)
+accent_color = Color(1, 0.45, 0.55, 1)
+core_polygon = PackedVector2Array(0, -15, 13, 0, 0, 15, -13, 0)
+outer_polygon = PackedVector2Array(0, -30, 8, -18, 21, -21, 18, -8, 30, 0, 18, 8, 21, 21, 8, 18, 0, 30, -8, 18, -21, 21, -18, 8, -30, 0, -18, -8, -21, -21, -8, -18)
+visual_style = &"red_saw"

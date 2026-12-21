@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/objects/FriendlyWormMinion.gd" id="1_minion"]
+
+[node name="FriendlyWormMinion" type="Node2D"]
+z_index = 7
+script = ExtResource("1_minion")

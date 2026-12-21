@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EvolutionFormData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/forms/EvolutionFormData.gd" id="1_form_data"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/PrismLaserWeapon.tscn" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_form_data")
+form_id = &"blue_purple_t2"
+display_name = "蓝+紫·裂变棱镜"
+tier = 2
+color_type = 2
+secondary_color_type = 3
+weapon_scene = ExtResource("2_weapon")
+move_speed_multiplier = 1.1
+attack_speed_multiplier = 1.2
+max_hp_bonus = 0.0
+range_multiplier = 1.0
+crit_chance_bonus = 0.1
+explosion_radius_bonus = 0.0
+knockback_multiplier = 1.0
+damage_multiplier = 1.0
+has_thorns_and_aegis = false
+leaves_afterimage = false
+lifesteal_enhanced = false
+core_color = Color(0.32, 0.68, 1, 1)
+accent_color = Color(0.76, 0.28, 1, 1)
+core_polygon = PackedVector2Array(22, 0, 0, -18, -18, -9, -12, 0, -18, 9, 0, 18)
+outer_polygon = PackedVector2Array(28, 0, 0, -25, -24, -13, -17, 0, -24, 13, 0, 25)
+visual_style = &"blue_purple_prism"

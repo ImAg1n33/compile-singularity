@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EvolutionFormData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/forms/EvolutionFormData.gd" id="1_form_data"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/ExtremeRedWeapon.tscn" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_form_data")
+form_id = &"red_t2"
+display_name = "极红·过载巨像"
+tier = 2
+color_type = 1
+secondary_color_type = 0
+weapon_scene = ExtResource("2_weapon")
+move_speed_multiplier = 1.0
+attack_speed_multiplier = 1.0
+max_hp_bonus = 40.0
+range_multiplier = 1.5
+crit_chance_bonus = 0.0
+explosion_radius_bonus = 0.0
+knockback_multiplier = 1.25
+damage_multiplier = 1.15
+has_thorns_and_aegis = true
+leaves_afterimage = false
+lifesteal_enhanced = false
+core_color = Color(1, 0.14, 0.3, 1)
+accent_color = Color(1, 0.55, 0.45, 1)
+core_polygon = PackedVector2Array(-14, -14, 14, -14, 18, 0, 14, 14, -14, 14, -18, 0)
+outer_polygon = PackedVector2Array(0, -34, 11, -22, 24, -24, 22, -11, 34, 0, 22, 11, 24, 24, 11, 22, 0, 34, -11, 22, -24, 24, -22, 11, -34, 0, -22, -11, -24, -24, -11, -22)
+visual_style = &"red_colossus"

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EvolutionFormData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/forms/EvolutionFormData.gd" id="1_form_data"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/ExtremeBlueWeapon.tscn" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_form_data")
+form_id = &"blue_t2"
+display_name = "极蓝·幽灵射线"
+tier = 2
+color_type = 2
+secondary_color_type = 0
+weapon_scene = ExtResource("2_weapon")
+move_speed_multiplier = 1.3
+attack_speed_multiplier = 1.25
+max_hp_bonus = 0.0
+range_multiplier = 1.25
+crit_chance_bonus = 0.25
+explosion_radius_bonus = 0.0
+knockback_multiplier = 1.0
+damage_multiplier = 1.0
+has_thorns_and_aegis = false
+leaves_afterimage = true
+lifesteal_enhanced = false
+core_color = Color(0.15, 0.96, 1, 1)
+accent_color = Color(0.85, 1, 1, 1)
+core_polygon = PackedVector2Array(28, 0, -14, -17, -6, 0, -14, 17)
+outer_polygon = PackedVector2Array(34, 0, -18, -22, -10, 0, -18, 22)
+visual_style = &"blue_phantom"

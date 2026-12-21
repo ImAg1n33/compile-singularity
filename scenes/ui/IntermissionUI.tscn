@@ -1,0 +1,58 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/IntermissionUI.gd" id="1_intermission"]
+
+[node name="IntermissionUI" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_intermission")
+
+[node name="Overlay" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.025, 0.035, 0.07, 0.88)
+
+[node name="Center" type="CenterContainer" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="Overlay/Center"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="TitleLabel" type="Label" parent="Overlay/Center/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.482353, 1, 0.698039, 1)
+theme_override_font_sizes/font_size = 25
+text = ">> WAVE CLEARED · 选择底层固件补丁"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="Overlay/Center/MainVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.82, 0.96, 1)
+theme_override_font_sizes/font_size = 14
+text = "步骤 1 / 2"
+horizontal_alignment = 1
+
+[node name="SummaryPanel" type="PanelContainer" parent="Overlay/Center/MainVBox"]
+layout_mode = 2
+
+[node name="SummaryLabel" type="Label" parent="Overlay/Center/MainVBox/SummaryPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "HP: 100/100   |   当前形态: [0阶] 空白核心"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="CardsRow" type="HBoxContainer" parent="Overlay/Center/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1

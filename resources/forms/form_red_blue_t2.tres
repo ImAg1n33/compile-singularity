@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EvolutionFormData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/forms/EvolutionFormData.gd" id="1_form_data"]
+[ext_resource type="PackedScene" path="res://scenes/player/weapons/ShadowBloodbladeWeapon.tscn" id="2_weapon"]
+
+[resource]
+script = ExtResource("1_form_data")
+form_id = &"red_blue_t2"
+display_name = "红+蓝·暗影血刃"
+tier = 2
+color_type = 1
+secondary_color_type = 2
+weapon_scene = ExtResource("2_weapon")
+move_speed_multiplier = 1.15
+attack_speed_multiplier = 1.1
+max_hp_bonus = 10.0
+range_multiplier = 1.0
+crit_chance_bonus = 0.1
+explosion_radius_bonus = 0.0
+knockback_multiplier = 1.0
+damage_multiplier = 1.0
+has_thorns_and_aegis = false
+leaves_afterimage = true
+lifesteal_enhanced = true
+core_color = Color(1, 0.24, 0.52, 1)
+accent_color = Color(0, 0.9, 1, 1)
+core_polygon = PackedVector2Array(22, 0, 4, -14, -18, 0, 4, 14)
+outer_polygon = PackedVector2Array(0, -28, 12, -12, 28, 0, 12, 12, 0, 28, -12, 12, -28, 0, -12, -12)
+visual_style = &"red_blue_blade"

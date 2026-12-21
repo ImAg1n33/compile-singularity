@@ -1,0 +1,147 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/MainMenu.gd" id="1_menu"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 26
+
+[node name="TitleBox" type="VBoxContainer" parent="Center/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="Center/MainVBox/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_font_sizes/font_size = 48
+text = "代号：编译奇点"
+horizontal_alignment = 1
+
+[node name="SubTitleLabel" type="Label" parent="Center/MainVBox/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 0.92)
+theme_override_font_sizes/font_size = 18
+text = "COMPILE SINGULARITY"
+horizontal_alignment = 1
+
+[node name="DiagramCard" type="PanelContainer" parent="Center/MainVBox"]
+custom_minimum_size = Vector2(680, 0)
+layout_mode = 2
+
+[node name="DiagramVBox" type="VBoxContainer" parent="Center/MainVBox/DiagramCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DiagramTitle" type="Label" parent="Center/MainVBox/DiagramCard/DiagramVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_font_sizes/font_size = 15
+text = ">> 核心机制简图（纯键盘 / 键鼠皆可畅玩）"
+horizontal_alignment = 1
+
+[node name="SwatchesRow" type="HBoxContainer" parent="Center/MainVBox/DiagramCard/DiagramVBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="RedChip" type="HBoxContainer" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RedBlock" type="ColorRect" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow/RedChip"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(1, 0.180392, 0.329412, 1)
+
+[node name="RedText" type="Label" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow/RedChip"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.72, 1)
+theme_override_font_sizes/font_size = 14
+text = "红 · 近战强攻/消弹"
+
+[node name="BlueChip" type="HBoxContainer" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BlueBlock" type="ColorRect" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow/BlueChip"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0, 0.898039, 1, 1)
+
+[node name="BlueText" type="Label" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow/BlueChip"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "蓝 · 瞬发穿透激光"
+
+[node name="PurpleChip" type="HBoxContainer" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PurpleBlock" type="ColorRect" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow/PurpleChip"]
+custom_minimum_size = Vector2(18, 18)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.721569, 0.2, 1, 1)
+
+[node name="PurpleText" type="Label" parent="Center/MainVBox/DiagramCard/DiagramVBox/SwatchesRow/PurpleChip"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.65, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "紫 · 病毒传染爆破"
+
+[node name="FlowLabel" type="Label" parent="Center/MainVBox/DiagramCard/DiagramVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "同色再满强化，异色再满融合  |  空格 / 右键 引爆最近的碎片，沿同色传导"
+horizontal_alignment = 1
+
+[node name="ControlLabel" type="Label" parent="Center/MainVBox/DiagramCard/DiagramVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.74, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "WASD / 方向键移动  ·  全自动索敌射击  ·  Esc 暂停查看构筑  ·  F1 快速重开"
+horizontal_alignment = 1
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Center/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="StartBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
+custom_minimum_size = Vector2(170, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "开始编译"
+
+[node name="MuteBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "音效：开"
+
+[node name="QuitBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
+custom_minimum_size = Vector2(150, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "退出游戏"
