@@ -197,6 +197,38 @@ def run_import_check(
     }
 
 
+def _current_platform() -> str:
+    if sys.platform.startswith("win"):
+        return "windows"
+    if sys.platform.startswith("linux"):
+        return "linux"
+    if sys.platform == "darwin":
+        return "macos"
+    return sys.platform
+
+
+def _validate_expected_fail(entry: dict[str, Any]) -> dict[str, Any] | None:
+    ef = entry.get("expected_fail")
+    if ef is None:
+        return None
+    if not isinstance(ef, dict):
+        raise ValueError(f"test '{entry.get('name')}' expected_fail must be an object")
+    platforms = ef.get("platforms")
+    reason = ef.get("reason")
+    baseline_ref = ef.get("baseline_ref")
+    if not isinstance(platforms, list) or not platforms or not all(isinstance(p, str) and p.strip() for p in platforms):
+        raise ValueError(f"test '{entry.get('name')}' expected_fail.platforms must be a non-empty list of strings")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ValueError(f"test '{entry.get('name')}' expected_fail.reason must be a non-empty string")
+    if not isinstance(baseline_ref, str) or not baseline_ref.strip():
+        raise ValueError(f"test '{entry.get('name')}' expected_fail.baseline_ref must be a non-empty string")
+    return {
+        "platforms": [p.strip().lower() for p in platforms],
+        "reason": reason.strip(),
+        "baseline_ref": baseline_ref.strip(),
+    }
+
+
 def _execute_test_entry(
     entry: dict[str, Any],
     *,
@@ -206,6 +238,7 @@ def _execute_test_entry(
     repeat: int,
     allow_windowed: bool,
     strict_pass_tag: bool,
+    platform_name: str,
 ) -> dict[str, Any]:
     name: str = entry["name"]
     script: str = entry["script"]
@@ -213,6 +246,8 @@ def _execute_test_entry(
     raw_args: list[str] = list(entry.get("args", []))
     timeout_sec: int = int(entry.get("timeout_sec", 120))
     seeds: list[int] = list(entry.get("seeds", []))
+    expected_fail = _validate_expected_fail(entry)
+    ef_applies = (expected_fail is not None and platform_name in expected_fail["platforms"])
 
     if strict_pass_tag:
         pass_pattern = r"\[PASS\]"
@@ -341,12 +376,23 @@ def _execute_test_entry(
     if nondeterministic and final_status in ("PASS", "DATA"):
         final_status = "NONDETERMINISTIC"
 
+    # Platform-scoped XFAIL / XPASS handling.
+    # Only a genuine FAIL is converted to XFAIL; ERROR/CRASH/TIMEOUT/EMPTY/NONDETERMINISTIC stay failures.
+    raw_status = final_status
+    if ef_applies:
+        if final_status == "FAIL":
+            final_status = "XFAIL"
+        elif final_status == "PASS":
+            final_status = "XPASS"
+
     return {
         "name": name,
         "script": script,
         "category": category,
         "seeds": seeds,
         "status": final_status,
+        "raw_status": raw_status,
+        "expected_fail": expected_fail if ef_applies else None,
         "exit_code": first.exit_code,
         "duration_sec": round(sum(r.duration_sec for r in runs), 2),
         "pass_count": first.pass_count,
@@ -394,6 +440,9 @@ def _print_table(results: list[dict[str, Any]], import_check: dict[str, Any] | N
             f"{r['name'][:42]:42s} {r['category']:10s} {r['status']:16s} "
             f"{rc_str:4s} {r['duration_sec']:6.2f}s {r['pass_count']:5d} {r['fail_count']:5d} {len(r['error_lines']):4d}"
         )
+        if r.get("status") in ("XFAIL", "XPASS") and r.get("expected_fail"):
+            ef = r["expected_fail"]
+            print(f"    -> {r['status']}: {ef['reason']} ({ef['baseline_ref']})")
     print("=" * 108)
     counts: dict[str, int] = {}
     for r in results:
@@ -430,6 +479,14 @@ def main() -> int:
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     whitelist = tuple(manifest.get("import_warning_whitelist", DEFAULT_IMPORT_WHITELIST))
+    platform_name = _current_platform()
+
+    try:
+        for entry in manifest.get("tests", []):
+            _validate_expected_fail(entry)
+    except ValueError as exc:
+        print(f"ERROR: invalid manifest: {exc}", file=sys.stderr)
+        return 2
 
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     out_dir = pathlib.Path(args.out).resolve() if args.out else (project_dir / "test_outputs" / f"run_{ts}")
@@ -461,6 +518,7 @@ def main() -> int:
                 repeat=args.repeat,
                 allow_windowed=args.allow_windowed,
                 strict_pass_tag=args.strict_pass_tag,
+                platform_name=platform_name,
             )
             results.append(res)
             print(f"[{res['category']:10s}] {res['name']:42s} -> {res['status']:16s} ({res['duration_sec']:.2f}s)", flush=True)
@@ -476,6 +534,7 @@ def main() -> int:
                     repeat=args.repeat,
                     allow_windowed=args.allow_windowed,
                     strict_pass_tag=args.strict_pass_tag,
+                    platform_name=platform_name,
                 )
                 for entry in tests
             ]
@@ -488,7 +547,9 @@ def main() -> int:
 
     _print_table(results, import_check)
 
-    gate_failures = [r["name"] for r in results if r["category"] == "gate" and r["status"] != "PASS"]
+    gate_failures = [r["name"] for r in results if r["category"] == "gate" and r["status"] not in ("PASS", "XFAIL")]
+    xpasses = [r["name"] for r in results if r["status"] == "XPASS"]
+    xfails = [r["name"] for r in results if r["status"] == "XFAIL"]
     import_failed = (import_check is not None and not import_check["ok"])
     overall_exit = 0 if (not gate_failures and not import_failed) else 1
 
@@ -498,6 +559,7 @@ def main() -> int:
 
     summary_payload = {
         "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
+        "platform": platform_name,
         "godot_bin": args.godot,
         "project": str(project_dir),
         "manifest": str(manifest_path),
@@ -509,6 +571,8 @@ def main() -> int:
         "strict_pass_tag": args.strict_pass_tag,
         "import_check": import_check,
         "status_counts": status_counts,
+        "xfails": xfails,
+        "xpasses": xpasses,
         "gate_failures": gate_failures,
         "overall_exit_code": overall_exit,
         "tests": results,

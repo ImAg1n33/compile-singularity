@@ -191,5 +191,20 @@
 
 ### 6.3 其他发现
 
-- `test_outputs/` 目录未放置 `.gdignore`，因此 Godot 导出时会把 `test_outputs/` 下产生的 `.csv` 作为项目资产触发 `reimport`（不影响导出成功，且 `export_presets.cfg` 已设置 `exclude_filter` 排除）。如需彻底避免，可后续在 `test_outputs/` 写入空 `.gdignore` 文件。
+- `test_outputs/` 目录未放置 `.gdignore`，因此 Godot 导出时会把 `test_outputs/` 下产生的 `.csv` 作为项目资产触发 `reimport`（不影响导出成功，且 `export_presets.cfg` 已设置 `exclude_filter` 排除）。已在第二轮 Task E 中补上 `.gdignore`。
+
+### 6.4 `hammer` 跨平台分叉逐帧定位（Task C）
+
+使用从 `verify_m32_natural_full_run.gd` 复制到仓库外临时目录并埋点的 `trace_hammer.gd`（未改动 `tests/`），在 Windows 与 Docker Linux 上以相同 `--fixed-fps 60` 与种子 `31` 记录 Waves 1–3 每帧状态并逐行比对：
+
+- **前 3,000 帧完全一致**（行 1～3053）：截至 `f=3000`（`t=41.64583s`, `w=2`, `px=-433.008`, `py=-168.759`, `hp=120.0`, `e=0/0/0`, `k=28`, `ne=7`, `nf=0`, `sp=6.6292`, `st=0.1010`, `rng=-1898171310519142864`, `eh=1526393994`），双平台每个字段**完全相同**。
+- **首分叉帧**：**`f=3001`（行 3054）**，`EV f=2320 EVO red_t1` 之后处于 `0.25×` 慢动作期间：
+  - `f=3001` 变化字段：`px`（`WIN=-434.200` vs `LNX=-437.775`）与敌群位置哈希 `eh`（`WIN=4154767406` vs `LNX=3228603867`）。
+  - 紧接的 `f=3002`（行 3055）直接揭示原因：
+    - Windows：`t: 41.65000 -> 41.65417`（`Δt = 0.00417 = 0.25 × 1/60s`，**仍在 `0.25×` 慢动作中**，直至 `f=3007` 仍为 `0.25×`）。
+    - Docker Linux：`t: 41.65000 -> 41.66667`（`Δt = 0.01667 = 1/60s`，**已恢复 `1.0×` 正常时间流速**）。
+- **根因定位（精确到代码行）**：`scenes/main/Main.gd:168-177` 的 `_on_hitstop_requested()` 使用**真实墙钟微秒 `Time.get_ticks_usec()`** 计算慢动作/顿帧恢复时刻（`_timescale_restore_usec`）。即便开启 `--fixed-fps 60`，Windows 与 Docker Linux 跑完相同帧数所需的**真实墙钟耗时**不同，导致 `Engine.time_scale` 从 `0.25` 恢复为 `1.0` 的那一帧发生偏移（`f=3001` vs 更晚），进而改变该帧位移、波次刷怪相位、后续补丁选择（`WIN: ["P04", "P05"]` vs `LNX: ["P04", "P08"]`）及端口/二阶形态路径。
+- **已排除方向**：非浮点三角函数误差、非物理 `move_and_slide` 跨平台差异、非 `RandomNumberGenerator` 序列差异（`f=3000` 前 `rng` 与全部坐标完全一致）。
+- **处置方式**：本轮未授权修改 `Main.gd` 顿帧计时逻辑；按要求在 `tools/test_manifest.json` 中仅对 `linux` 平台为 `verify_m32_natural_full_run_hammer` 标注 `expected_fail`（`XFAIL`），Windows 仍作为正常门禁；若后续改为基于模拟帧/累加 `delta`（忽略时间缩放）或测试中隔离墙钟顿帧，即可彻底消除该竞态。
+- **补充观察**：本次 `trace_hammer.gd` 复测中 Linux 虽在 `f=3001` 分叉（`P08` + `剧紫蠕虫巢穴`），但最终仍进化为 `["red_t1", "red_purple_t2"]`，进一步证实这是墙钟速度与固定步长竞态（可能偶发 `XPASS` 并触发运行器非零提醒）。
 
