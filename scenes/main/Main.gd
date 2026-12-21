@@ -2,7 +2,7 @@ extends Node2D
 
 const MAIN_MENU_PATH: String = "res://scenes/ui/MainMenu.tscn"
 
-var _timescale_restore_usec: int = 0
+var _timescale_remaining: float = 0.0
 var _timescale_active: bool = false
 var _firewall_inset: float = 0.0
 
@@ -48,10 +48,14 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 
 
-func _process(_delta: float) -> void:
-	if _timescale_active and Time.get_ticks_usec() >= _timescale_restore_usec:
-		Engine.time_scale = 1.0
-		_timescale_active = false
+func _process(delta: float) -> void:
+	if _timescale_active:
+		var unscaled_delta: float = delta / maxf(Engine.time_scale, 0.001)
+		_timescale_remaining = maxf(_timescale_remaining - unscaled_delta, 0.0)
+		if _timescale_remaining <= 0.0001:
+			Engine.time_scale = 1.0
+			_timescale_remaining = 0.0
+			_timescale_active = false
 
 	# P3 收缩防火墙持续伤害判定（不锁死玩家移动，正常走 0.6s 无敌帧）
 	if _firewall_inset > 0.001 and not GameState.is_game_over and not GameState.is_victory and not GameState.is_intermission:
@@ -70,6 +74,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func restart_run() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
+	_timescale_remaining = 0.0
 	_timescale_active = false
 	_firewall_inset = 0.0
 	GameState.reset_run()
@@ -79,6 +84,7 @@ func restart_run() -> void:
 func return_to_main_menu() -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
+	_timescale_remaining = 0.0
 	_timescale_active = false
 	_firewall_inset = 0.0
 	GameState.reset_run()
@@ -106,6 +112,7 @@ func _clear_projectiles_and_fragments() -> void:
 
 func _on_wave_cleared(wave_index: int) -> void:
 	Engine.time_scale = 1.0
+	_timescale_remaining = 0.0
 	_timescale_active = false
 	GameState.current_wave = wave_index
 	GameState.is_intermission = true
@@ -152,6 +159,7 @@ func _on_boss_firewall_changed(inset_ratio: float) -> void:
 
 func _on_boss_defeated() -> void:
 	Engine.time_scale = 1.0
+	_timescale_remaining = 0.0
 	_timescale_active = false
 	_firewall_inset = 0.0
 	if is_instance_valid(arena_background) and arena_background.has_method(&"set_firewall_inset"):
@@ -166,12 +174,14 @@ func _on_m2_victory() -> void:
 
 
 func _on_hitstop_requested(duration: float, scale_value: float) -> void:
-	var target_end: int = Time.get_ticks_usec() + int(duration * 1_000_000.0)
+	var clamped_dur: float = maxf(duration, 0.0)
+	if clamped_dur <= 0.0:
+		return
 	if not _timescale_active:
 		Engine.time_scale = clampf(scale_value, 0.04, 1.0)
-		_timescale_restore_usec = target_end
+		_timescale_remaining = clamped_dur
 		_timescale_active = true
 	else:
 		if scale_value < Engine.time_scale:
 			Engine.time_scale = clampf(scale_value, 0.04, 1.0)
-		_timescale_restore_usec = maxi(_timescale_restore_usec, target_end)
+		_timescale_remaining = maxf(_timescale_remaining, clamped_dur)

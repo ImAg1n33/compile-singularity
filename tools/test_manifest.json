@@ -108,11 +108,6 @@
       "pass_pattern": "VICTORY_MENU_REPLAY\\s+at_menu=true\\s+start2_clean=true\\s+.*form_ok=true\\s+phases_ok=true",
       "fail_pattern": "NATURAL_RUN_FAIL|outcome=DEFEAT|outcome=TIMEOUT|form_ok=false|phases_ok=false|start2_clean=false",
       "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 VICTORY_MENU_REPLAY 结构化行与退出码 0/1/2 判定",
-      "expected_fail": {
-        "platforms": ["linux"],
-        "reason": "跨平台长局分叉（根因为 Main.gd:169 顿帧/慢动作使用墙钟 Time.get_ticks_usec()），详见 docs/test_baseline.md 6.4",
-        "baseline_ref": "docs/test_baseline.md#64-hammer-跨平台分叉逐帧定位task-c"
-      },
       "description": "自然完整通关路线：红紫爆裂重锤（从主菜单真实输入起玩至 Boss 胜利与再开局）"
     },
     {

@@ -238,3 +238,23 @@
 | B2 | `true` | `11.391 ms` | `20.266 ms` |
 | A2 | `false` | `11.260 ms` | `15.225 ms` |
 
+---
+
+## 八、`Main.gd` 顿帧计时根治与双端 `18/18 PASS`（Decision 1 闭环）
+
+为消除 `hammer` 在 Docker Linux 上因墙钟竞态导致的偶发 `XPASS` / 分叉，按以下方案完成根治并移除 `tools/test_manifest.json` 中 `hammer` 的 `linux expected_fail` 特例（保留 `tools/run_tests.py` 中的 `XFAIL`/`XPASS` 通用机制）：
+
+- **代码改动（仅 `scenes/main/Main.gd`）**：将 `_on_hitstop_requested` 与 `_process` 中的墙钟 `Time.get_ticks_usec()` 替换为确定性无缩放步长递减（`unscaled_delta = delta / maxf(Engine.time_scale, 0.001)`），并在 `_ready` / `_exit_tree` / `restart_run` / `return_to_main_menu` / `_on_wave_cleared` / `_on_boss_defeated` 全部归零 `_timescale_remaining` 与恢复 `Engine.time_scale = 1.0`。
+- **修复后逐帧追踪对比（`trace_hammer.gd`）**：
+  - Windows 与 Docker Linux 均输出 **精确一致的 `8,314` 行**，进化历史（`["red_t1", "red_purple_t2"]`）、补丁选择（`["P04", "P08", "P01"]`）、端口选择（`["赤红纯度主干 · W2", "剧紫蠕虫巢穴 · W3", "蓝紫棱镜缓存 · W4"]`）**100% 一致**，不再于 `f=3001` 跳出慢动作。
+- **双端全量 18 项门禁终验（均无特例、`tests/` 零改动）**：
+
+| 平台 | 两遍导入 (`pass1 → pass2`) | 门禁结果 | 耗时 | 退出码 |
+| :--- | :---: | :---: | :---: | :---: |
+| Windows 本机（`final2_win_gate_clean`） | `0 → 0`（`OK`, `pass2_rc=1` 忽略） | **`18/18 PASS`** | `4m18s` | **`0`** |
+| Docker Linux（`final2_docker_gate`） | `37 → 0`（`OK`, `pass2_rc=0` 忽略） | **`18/18 PASS`** | `6m37s` | **`0`** |
+| Windows 窗口 HUD（`verify_m32_p1_hud.gd`） | — | **`80/80 PASS`** | — | **`0`** |
+
+- *并发提示*：此前将 Windows 4 并发与 Docker 4 并发同时跑（合计 8 个 Godot 实例抢 CPU）曾导致 Windows 侧 `A_g1`/`A_g3` 擦边触发 `300s` 超时；单独执行后分别在 `197.94s` 与 `194.87s` 稳定通过。
+- **更新后发布包**：`build/CompileSingularity_windows.zip` = `26,241,015` B（`25.03 MB`）；`build/CompileSingularity_web.zip` = `8,476,698` B（`8.08 MB`，无 `.import`）；导出全程 `WIN_EXPORT_EXIT=0`、`WEB_EXPORT_EXIT=0`，零 `reimport`、零 `ERROR`。
+

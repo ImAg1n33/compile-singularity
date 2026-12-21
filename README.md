@@ -151,7 +151,9 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 ## 七、已知问题与限制（均如实记录，未掩盖）
 
 1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕明显弱于 Windows Forward Plus 版；中文字体缺失问题已通过内置子集化 `NotoSansSC-Subset.otf`（OFL 许可，345.8 KB）修复并在浏览器实测验证。推荐优先下载 Windows 版获取完整视觉体验，Web 版仅作快速预览。
-2. **`hammer` 长局跨平台墙钟竞态（Linux 标 `XFAIL` / 偶发 `XPASS`）**：逐帧定位证实前 `3,000` 帧 Windows 与 Docker Linux 完全一致，首分叉发生在 **`f=3001`**，根因为 `scenes/main/Main.gd:168-177` 用真实墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作（详见 [test_baseline.md](docs/test_baseline.md) 6.4）。第二轮 Docker Linux 全量复验中该测试实际通过并如实触发 `XPASS`（退出码 `1`）提醒复核；Windows 本机门禁为 **`18/18 PASS`**（`A_g3` 已通过 `TestSpawner.gd` 方案 ①-b 修复）。
+2. **已根治的跨平台与门禁缺陷（留档备查）**：
+   - Mode A `A_g3` 波末预警残留：已通过 `scenes/main/TestSpawner.gd` 3 行修复（方案 ①-b），双端 10/10 端口均 `remP=0, remE=0, cancelled_wave_end=0`。
+   - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八节）。
 3. **3 个门禁脚本未输出字面量 `[PASS]`**：`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal` 使用结构化完成行（`--strict-pass-tag` 会将其判定为 `EMPTY`）。
 4. **`purple_t2` Boss 专项胜率偏低**：`verify_six_forms_boss.gd --runs=5 --seed=17` 中其余 5 形态均 `5/5`，`purple_t2` 为 `2/5`（机制断言 `38/38` 通过）。
 5. **Headless 退出 warning & 轻微 UI 重叠**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；Boss 位于屏幕极高位置时，顶部居中波次文字会与其光环轻微重叠；GitHub Actions CI 工作流尚未在云端线上实测。

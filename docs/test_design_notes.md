@@ -56,7 +56,7 @@
 
 ## 11. `tests/verify_m32_natural_full_run.gd`（gate · 4 routes · 结构化输出无字面量 `[PASS]`）
 - **验证什么**：从 `MainMenu.tscn` 真实点击开始，不注入能量、不跳波、不中途 `reset_run()`，实打实打通 Wave 1–5 → 补丁/端口选择 → Wave 6 Boss 三阶段 → 胜利回主菜单再开第二局（`hammer` / `purple` / `blue`）及自然死亡闭环（`defeat_loop`）。
-- **防什么**：防止专项夹具掩盖“某条进化路线前期凑不齐碎片”、“端口选门卡死”、“第二局开局状态未重置”等串联缺陷。跨平台逐帧追踪定位到 `hammer seed=31` 在 **`f=3001`** 因 `scenes/main/Main.gd:168-177` 的墙钟顿帧计时器（`Time.get_ticks_usec()`）产生竞态分叉（详见 `docs/test_baseline.md` 6.4）。
+- **防什么**：防止专项夹具掩盖“某条进化路线前期凑不齐碎片”、“端口选门卡死”、“第二局开局状态未重置”等串联缺陷。此前跨平台逐帧追踪定位到 `hammer seed=31` 在 **`f=3001`** 因 `scenes/main/Main.gd` 的墙钟顿帧计时器（`Time.get_ticks_usec()`）产生竞态分叉；改为确定性无缩放步长计时后已消除特例，双端均稳定 `18/18 PASS`（详见 `docs/test_baseline.md` 第八节）。
 - **关键代码位置**：`tests/verify_m32_natural_full_run.gd:4-5`、`:202-262`。
 
 ## 12. `tests/verify_m32_wave45_abc.gd`（gate · Mode A/C · 结构化输出无字面量 `[PASS]`）
