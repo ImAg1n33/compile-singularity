@@ -1,5 +1,7 @@
 # 代号：编译奇点（Codename: Compile Singularity）
 
+[![Tests](https://github.com/ImAg1n33/compile-singularity/actions/workflows/tests.yml/badge.svg)](https://github.com/ImAg1n33/compile-singularity/actions/workflows/tests.yml)
+
 > 一款基于 **Godot 4.2.2（GDScript）** 开发的 2D 俯视角波次生存肉鸽游戏，并配套了一套面向 **Coding Agent / 游戏引擎评测** 的可复现自动化验证流水线（Python 标准库批量运行器 + 防假通过判定 + Docker Linux 跨平台对比 + 窗口截图与 A-B-B-A 性能基准）。
 
 - **版本状态**：当前为 `v0.9-m3-baseline`（M3 核心玩法与双端 `18/18` 自动化门禁里程碑版本）；UI 视觉与原创音乐正在重制中，正式试玩包与演示视频将于视听升级后发布。
@@ -155,4 +157,4 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
    - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八节）。
 3. **3 个门禁脚本未输出字面量 `[PASS]`**：`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal` 使用结构化完成行（`--strict-pass-tag` 会将其判定为 `EMPTY`）。
 4. **`purple_t2` Boss 专项胜率偏低**：`verify_six_forms_boss.gd --runs=5 --seed=17` 中其余 5 形态均 `5/5`，`purple_t2` 为 `2/5`（机制断言 `38/38` 通过）。
-5. **Headless 退出 warning & 轻微 UI 重叠**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；Boss 位于屏幕极高位置时，顶部居中波次文字会与其光环轻微重叠；GitHub Actions CI 工作流尚未在云端线上实测。
+5. **Headless 退出 warning & 轻微 UI 重叠**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；Boss 位于屏幕极高位置时，顶部居中波次文字会与其光环轻微重叠；GitHub Actions 云端 Linux CI 已实测通过（两遍冷导入 + 18/18 门禁测试通过，耗时约 2 分半）。
