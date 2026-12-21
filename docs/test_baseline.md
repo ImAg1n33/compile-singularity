@@ -123,3 +123,19 @@
    - 在读取文件头时可见 `port_name` 字符串已呈 UTF-8 误解码字形（如 `鍧囪　...`），但不影响数值对照实验逻辑。
 7. **Boss 战顶部 HUD 文字轻微被 Boss 顶部光环穿过**：
    - 在 `after_boss_p2_1280.png` 中，`BossPanel` 已按设计避让到底部，但顶部居中的 `WAVE 6/6 · [BOSS 决战]` 标签在 Boss 处于极高位置时会与其白金光环重叠；属轻微视觉瑕疵，未修改。
+
+---
+
+## 五、Step 3 `tools/run_tests.py` 批量运行器复验对比
+
+使用 `C:\Users\Lee\miniconda3\python.exe tools\run_tests.py --godot D:\godot\Godot_v4.2.2-stable_win64_console.exe --import-first --jobs 4 --category all --out test_outputs\step3_runner_win` 复验：
+
+- **导入检查**：`status=OK exit_code=1 (ignored per policy) t=10.38s errors=0 whitelisted_warnings=2`。
+- **汇总结果**：`total=22 (PASS=17, FAIL=1, DATA=3, SKIPPED=1)`，运行器退出码 `1`（唯一失败门禁为基线已确认失败的 `verify_m32_wave45_abc_A_g3`）。
+- **与 Step 1 基线逐项对比**：全部 22 项的退出码、状态、`[PASS]`/`[FAIL]` 计数均 **100% 一致**（10 个标准门禁脚本合计 `465` 条 `[PASS]`、`0` 条 `[FAIL]`；`verify_m32_six_forms_w45_economy` 调整为 `timeout_sec=1200` 后在 `831.61s` 完整结束并输出 `DATA`）。
+- **并行开销说明**：`--jobs 4` 时单任务墙钟耗时较串行增加约 35%–50%（如 `A_g1` 由 `157.01s` 变为 `235.16s`），但整套 22 项总墙钟耗时压缩至 `18m23s`。
+- **防假通过专项实测**：
+  - 合成假 Godot 脚本单测：`ERROR` / `EMPTY` / `CRASH` / `NONDETERMINISTIC` / `FAIL` / `PASS` 六类判定全部精准命中。
+  - `--repeat 2` 确定性复验：`verify_m321_chain_accounting` 两次运行退出码与归一化哈希完全一致，判定 `PASS`（退出码 `0`）。
+  - `--strict-pass-tag` 严格标签检查：对无字面量 `[PASS]` 的 `verify_m32_natural_full_run_defeat_loop` 实测判定为 `EMPTY`（退出码 `1`，`rc=0, PASS=0, FAIL=0`）。
+

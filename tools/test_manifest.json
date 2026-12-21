@@ -1,0 +1,235 @@
+{
+  "schema_version": 1,
+  "project": "Codename: Compile Singularity",
+  "engine": "Godot 4.2.2.stable",
+  "import_warning_whitelist": [
+    "Custom cursor shape not supported by this display server",
+    "blend 文件的导入",
+    "Blender"
+  ],
+  "tests": [
+    {
+      "name": "verify_bugfix_m25",
+      "script": "res://tests/verify_bugfix_m25.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "M2.5 原点误伤修复与数值收敛回归验证"
+    },
+    {
+      "name": "verify_m3",
+      "script": "res://tests/verify_m3.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "M3 音频、Boss 三阶段、胜利结算与重开状态验证"
+    },
+    {
+      "name": "verify_m321_chain_accounting",
+      "script": "res://tests/verify_m321_chain_accounting.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "连锁引爆记伤边界测试（全空/全中/重叠双链/多跳多杀）"
+    },
+    {
+      "name": "verify_m32_p1_hud",
+      "script": "res://tests/verify_m32_p1_hud.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "BossPanel 动态避让与间歇期横幅抑制验证"
+    },
+    {
+      "name": "verify_m32_p1_pause",
+      "script": "res://tests/verify_m32_p1_pause.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "连锁中断 5 种时机与暂停恢复一致性验证"
+    },
+    {
+      "name": "verify_m32_p2_focus_p08",
+      "script": "res://tests/verify_m32_p2_focus_p08.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "同帧 F1 焦点安全、P08 拾取边界与 10 轮重开节点泄漏回归"
+    },
+    {
+      "name": "verify_p0",
+      "script": "res://tests/verify_p0.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "M3.1 P0 核心战斗与 Boss 致命结算验证"
+    },
+    {
+      "name": "verify_p1",
+      "script": "res://tests/verify_p1.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "M3.1 P1 补丁、过载与阶段流程验证"
+    },
+    {
+      "name": "verify_p2_features",
+      "script": "res://tests/verify_p2_features.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 180,
+      "seeds": [],
+      "description": "M3.1 P2 间歇摘要、连锁预览与重锤残骸特性验证"
+    },
+    {
+      "name": "verify_six_forms_boss",
+      "script": "res://tests/verify_six_forms_boss.gd",
+      "category": "gate",
+      "args": ["--runs=5", "--seed=17"],
+      "timeout_sec": 300,
+      "seeds": [17],
+      "description": "六种二阶形态真实武器 Boss 专项夹具与 UI 生命周期冒烟"
+    },
+    {
+      "name": "verify_m32_natural_full_run_hammer",
+      "script": "res://tests/verify_m32_natural_full_run.gd",
+      "category": "gate",
+      "args": ["hammer", "31"],
+      "timeout_sec": 300,
+      "seeds": [31],
+      "pass_pattern": "VICTORY_MENU_REPLAY\\s+at_menu=true\\s+start2_clean=true\\s+.*form_ok=true\\s+phases_ok=true",
+      "fail_pattern": "NATURAL_RUN_FAIL|outcome=DEFEAT|outcome=TIMEOUT|form_ok=false|phases_ok=false|start2_clean=false",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 VICTORY_MENU_REPLAY 结构化行与退出码 0/1/2 判定",
+      "description": "自然完整通关路线：红紫爆裂重锤（从主菜单真实输入起玩至 Boss 胜利与再开局）"
+    },
+    {
+      "name": "verify_m32_natural_full_run_purple",
+      "script": "res://tests/verify_m32_natural_full_run.gd",
+      "category": "gate",
+      "args": ["purple", "17"],
+      "timeout_sec": 300,
+      "seeds": [17],
+      "pass_pattern": "VICTORY_MENU_REPLAY\\s+at_menu=true\\s+start2_clean=true\\s+.*form_ok=true\\s+phases_ok=true",
+      "fail_pattern": "NATURAL_RUN_FAIL|outcome=DEFEAT|outcome=TIMEOUT|form_ok=false|phases_ok=false|start2_clean=false",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 VICTORY_MENU_REPLAY 结构化行与退出码 0/1/2 判定",
+      "description": "自然完整通关路线：极紫瘟疫母巢"
+    },
+    {
+      "name": "verify_m32_natural_full_run_blue",
+      "script": "res://tests/verify_m32_natural_full_run.gd",
+      "category": "gate",
+      "args": ["blue", "17"],
+      "timeout_sec": 300,
+      "seeds": [17],
+      "pass_pattern": "VICTORY_MENU_REPLAY\\s+at_menu=true\\s+start2_clean=true\\s+.*form_ok=true\\s+phases_ok=true",
+      "fail_pattern": "NATURAL_RUN_FAIL|outcome=DEFEAT|outcome=TIMEOUT|form_ok=false|phases_ok=false|start2_clean=false",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 VICTORY_MENU_REPLAY 结构化行与退出码 0/1/2 判定",
+      "description": "自然完整通关路线：极蓝幽灵射线"
+    },
+    {
+      "name": "verify_m32_natural_full_run_defeat_loop",
+      "script": "res://tests/verify_m32_natural_full_run.gd",
+      "category": "gate",
+      "args": ["defeat_loop", "17"],
+      "timeout_sec": 180,
+      "seeds": [17],
+      "pass_pattern": "DEFEAT_LOOP_UI\\s+go_vis=true\\s+retry_ok=true\\s+pause_ok=true\\s+menu_ok=true",
+      "fail_pattern": "NATURAL_RUN_FAIL|go_vis=false|retry_ok=false|pause_ok=false|menu_ok=false",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 DEFEAT_LOOP_UI 结构化行与退出码 0/1/2 判定",
+      "description": "自然失败闭环：死亡→重试→暂停→回主菜单状态重置验证"
+    },
+    {
+      "name": "verify_m32_wave45_abc_A_g1",
+      "script": "res://tests/verify_m32_wave45_abc.gd",
+      "category": "gate",
+      "args": ["--mode=A", "--group=1", "--out={out_dir}"],
+      "timeout_sec": 300,
+      "seeds": [17, 31, 59],
+      "pass_pattern": "WAVE45 AC DONE mode=A group=1 failures=0",
+      "fail_pattern": "GROUP3_AUDIT_FAILURES=[1-9]|failures=[1-9]",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 WAVE45 AC DONE failures=0 与退出码 0/1/2 判定",
+      "description": "W4/W5 节奏验证（Mode A 主测试种子 17/31/59）"
+    },
+    {
+      "name": "verify_m32_wave45_abc_A_g3",
+      "script": "res://tests/verify_m32_wave45_abc.gd",
+      "category": "gate",
+      "args": ["--mode=A", "--group=3", "--out={out_dir}"],
+      "timeout_sec": 300,
+      "seeds": [73, 101, 137],
+      "pass_pattern": "WAVE45 AC DONE mode=A group=3 failures=0",
+      "fail_pattern": "GROUP3_AUDIT_FAILURES=[1-9]|failures=[1-9]",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 WAVE45 AC DONE failures=0 与退出码 0/1/2 判定；基线实测因 Mode A 尾声 remP=2..4 存在 7 项端口审计失败（rc=1）",
+      "description": "W4/W5 端口审计与留出种子（Mode A Group 3，已知基线失败）"
+    },
+    {
+      "name": "verify_m32_wave45_abc_C_g3",
+      "script": "res://tests/verify_m32_wave45_abc.gd",
+      "category": "gate",
+      "args": ["--mode=C", "--group=3", "--out={out_dir}"],
+      "timeout_sec": 300,
+      "seeds": [73, 101, 137],
+      "pass_pattern": "WAVE45 AC DONE mode=C group=3 failures=0",
+      "fail_pattern": "GROUP3_AUDIT_FAILURES=[1-9]|failures=[1-9]",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 WAVE45 AC DONE failures=0 与退出码 0/1/2 判定",
+      "description": "W4/W5 端口审计与留出种子（Mode C Group 3）"
+    },
+    {
+      "name": "verify_m321_w5_causal_C480",
+      "script": "res://tests/verify_m321_w5_causal.gd",
+      "category": "gate",
+      "args": ["--mode=C", "--protocol=formal", "--hitstop=isolated", "--seeds=17,31,59", "--tag=C480", "--out={out_dir}"],
+      "timeout_sec": 300,
+      "seeds": [17, 31, 59],
+      "pass_pattern": "WROTE_W5_CAUSAL\\s+.*failures=0",
+      "fail_pattern": "failures=[1-9]",
+      "pass_pattern_note": "该脚本不打印字面量 [PASS]，改以 WROTE_W5_CAUSAL failures=0 与退出码 0/1/2 判定",
+      "description": "W5 锁定输入逐帧因果对照与起爆解围诊断（Mode C, seeds=17,31,59）"
+    },
+    {
+      "name": "verify_m321_w4_detour",
+      "script": "res://tests/verify_m321_w4_detour.gd",
+      "category": "experiment",
+      "args": ["--mode=C", "--seeds=17,31,59", "--out={out_dir}"],
+      "timeout_sec": 300,
+      "seeds": [17, 31, 59],
+      "description": "W4 休整窗口绕场 vs 折返拾取对比实验（只采集 CSV）"
+    },
+    {
+      "name": "verify_m32_six_forms_w45_economy",
+      "script": "res://tests/verify_m32_six_forms_w45_economy.gd",
+      "category": "experiment",
+      "args": ["--out={out_dir}"],
+      "timeout_sec": 1200,
+      "seeds": [17, 31, 59],
+      "description": "六形态 + 一阶进 W4 资源经济表 A/C 对比实验（实测约 735s）"
+    },
+    {
+      "name": "verify_p2_wave45_ab",
+      "script": "res://tests/verify_p2_wave45_ab.gd",
+      "category": "experiment",
+      "args": [],
+      "timeout_sec": 300,
+      "seeds": [17, 31, 59],
+      "description": "P2-11 W4/W5 连续 vs 脉冲节奏 18 局 A/B 实验"
+    },
+    {
+      "name": "verify_visual_and_perf",
+      "script": "res://tests/verify_visual_and_perf.gd",
+      "category": "windowed",
+      "args": ["--out={out_dir}"],
+      "timeout_sec": 240,
+      "seeds": [],
+      "pass_pattern": "VISUAL SCREENSHOTS & RENDER PERF COMPLETE",
+      "description": "1280x720 / 1920x1080 实机截图采集与 70 敌 / 100 碎片 A-B-B-A 性能基准（需窗口模式）"
+    }
+  ]
+}
