@@ -27,3 +27,7 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+
+# Private / local-only notes
+rougelike_private/
+*_private/
