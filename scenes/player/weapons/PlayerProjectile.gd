@@ -1,5 +1,7 @@
 extends Area2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const HIT_CAPSULE_RADIUS: float = 11.0
 const HOMING_DURATION: float = 0.32
 const HOMING_TURN_RATE: float = 2.2
@@ -155,9 +157,9 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 func _draw() -> void:
-	var hdr: Color = Color(bullet_color.r * 1.9, bullet_color.g * 1.9, bullet_color.b * 1.9, 1.0)
-	var tail: Color = Color(bullet_color.r * 1.2, bullet_color.g * 1.2, bullet_color.b * 1.2, 0.5)
+	var hdr: Color = Color(Scope.trace_color(bullet_color), 0.82)
+	var tail: Color = Color(hdr, 0.28)
 	draw_line(Vector2(-28.0, 0.0), Vector2(-3.0, 0.0), tail, 3.6, true)
 	var rect: Rect2 = Rect2(Vector2(-6.0, -3.2), Vector2(16.0, 6.4))
 	draw_rect(rect, hdr, true)
-	draw_rect(Rect2(Vector2(-2.0, -1.6), Vector2(9.0, 3.2)), Color(2.2, 2.2, 2.2, 1.0), true)
+	draw_rect(Rect2(Vector2(-2.0, -1.6), Vector2(9.0, 3.2)), Color(hdr, 0.66), true)

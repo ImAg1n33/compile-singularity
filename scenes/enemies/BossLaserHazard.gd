@@ -1,5 +1,7 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const BEAM_HALF_LENGTH: float = 1800.0
 const BEAM_HIT_HALF_WIDTH: float = 24.0
 
@@ -82,8 +84,8 @@ func _draw() -> void:
 		var frac: float = clampf(_elapsed / maxf(warn_time, 0.001), 0.0, 1.0)
 		var pulse_freq: float = lerpf(16.0, 38.0, frac)
 		var blink: float = 0.5 + 0.5 * sin(_elapsed * pulse_freq)
-		var warn_col: Color = Color(1.9, 0.22, 0.36, lerpf(0.38, 0.95, frac * 0.65 + blink * 0.35))
-		var width: float = lerpf(2.2, 4.2, frac)
+		var warn_col: Color = Color(Scope.RED, lerpf(0.38, 0.95, frac * 0.65 + blink * 0.35))
+		var width: float = lerpf(1.6, 3.0, frac)
 		var dash_len: float = 28.0
 		var gap_len: float = 18.0
 		var step: float = dash_len + gap_len
@@ -94,16 +96,16 @@ func _draw() -> void:
 				var d_end: float = minf(d + dash_len, BEAM_HALF_LENGTH)
 				draw_line(dir * d, dir * d_end, warn_col, width, true)
 				d += step
-		draw_circle(Vector2.ZERO, lerpf(14.0, 26.0, frac), Color(2.0, 0.3, 0.45, 0.45 + 0.4 * blink))
+		draw_circle(Vector2.ZERO, lerpf(14.0, 26.0, frac), Color(Scope.RED, 0.16 + 0.2 * blink))
 	else:
 		var burn_t: float = clampf((_elapsed - warn_time) / maxf(burn_time, 0.001), 0.0, 1.0)
 		var fade: float = 1.0 - pow(burn_t, 2.2)
-		var outer_w: float = lerpf(42.0, 18.0, burn_t)
-		var mid_w: float = lerpf(22.0, 9.0, burn_t)
-		var core_w: float = lerpf(10.0, 3.0, burn_t)
-		var outer_col: Color = Color(1.9, 0.16, 0.3, 0.32 * fade)
-		var mid_col: Color = Color(2.4, 0.35, 0.52, 0.9 * fade)
-		var core_col: Color = Color(2.5, 2.4, 2.2, 0.95 * fade)
+		var outer_w: float = BEAM_HIT_HALF_WIDTH * 2.0
+		var mid_w: float = lerpf(14.0, 7.0, burn_t)
+		var core_w: float = lerpf(4.0, 2.0, burn_t)
+		var outer_col: Color = Color(Scope.RED, 0.10 * fade)
+		var mid_col: Color = Color(Scope.RED, 0.53 * fade)
+		var core_col: Color = Color(Scope.AMBER, 0.72 * fade)
 		for ang in angles:
 			var dir: Vector2 = Vector2.from_angle(ang)
 			var p0: Vector2 = -dir * BEAM_HALF_LENGTH
@@ -111,4 +113,4 @@ func _draw() -> void:
 			draw_line(p0, p1, outer_col, outer_w, true)
 			draw_line(p0, p1, mid_col, mid_w, true)
 			draw_line(p0, p1, core_col, core_w, true)
-		draw_circle(Vector2.ZERO, lerpf(58.0, 26.0, burn_t), Color(2.4, 0.9, 0.45, 0.72 * fade))
+		draw_circle(Vector2.ZERO, lerpf(58.0, 26.0, burn_t), Color(Scope.AMBER, 0.12 * fade))

@@ -97,8 +97,8 @@ func _fire_prism_laser(dir: Vector2) -> void:
 		start_pos,
 		visual_end,
 		beam_width,
-		Color(0.25, 1.55, 2.4, 0.96),
-		Color(2.3, 2.2, 2.6, 1.0),
+		Color(Scope.CYAN, 0.32),
+		Color(Scope.CYAN, 0.91),
 		beam_fade_duration
 	)
 	AudioManager.play_sfx(&"shoot_blue", randf_range(1.05, 1.25), -7.5)
@@ -144,8 +144,8 @@ func _spawn_split_rays(origin: Vector2, excluded_enemy: Node2D) -> void:
 			origin,
 			end_pos,
 			7.5,
-			Color(1.65, 0.4, 2.35, 0.92),
-			Color(2.2, 2.0, 2.6, 1.0),
+			Color(Scope.VIOLET, 0.36),
+			Color(Scope.VIOLET, 0.89),
 			beam_fade_duration
 		)
 
@@ -156,8 +156,8 @@ func _spawn_split_rays(origin: Vector2, excluded_enemy: Node2D) -> void:
 			origin,
 			rand_end,
 			5.5,
-			Color(1.4, 0.4, 2.1, 0.55),
-			Color(2.0, 1.8, 2.4, 0.65),
+			Color(Scope.VIOLET, 0.21),
+			Color(Scope.VIOLET, 0.7),
 			beam_fade_duration
 		)
 		fired += 1

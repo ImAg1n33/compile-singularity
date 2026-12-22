@@ -1,5 +1,7 @@
 extends Area2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 175.0
 var damage: float = 10.0
@@ -52,8 +54,8 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _draw() -> void:
-	var hdr: Color = Color(bullet_color.r * 2.0, bullet_color.g * 2.0, bullet_color.b * 2.0, 1.0)
-	var trail_col: Color = Color(bullet_color.r * 1.4, bullet_color.g * 1.4, bullet_color.b * 1.4, 0.48)
+	var hdr := Scope.trace_color(bullet_color)
+	var trail_col := Color(hdr, 0.32)
 	draw_line(Vector2(-16.0, 0.0), Vector2(-3.0, 0.0), trail_col, 4.0, true)
 	var pts: PackedVector2Array = PackedVector2Array([
 		Vector2(10.0, 0.0),
@@ -62,4 +64,4 @@ func _draw() -> void:
 		Vector2(0.0, 5.5),
 	])
 	draw_colored_polygon(pts, hdr)
-	draw_circle(Vector2(1.0, 0.0), 2.5, Color(2.2, 2.2, 2.2, 1.0))
+	draw_circle(Vector2(1.0, 0.0), 2.5, Scope.GLASS)

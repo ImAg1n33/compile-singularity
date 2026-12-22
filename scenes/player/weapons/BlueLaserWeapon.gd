@@ -100,21 +100,21 @@ func _spawn_laser_beam(start_pos: Vector2, end_pos: Vector2, vfx_container: Node
 	if vfx_container == null or not is_instance_valid(vfx_container):
 		return
 
-	# 外层高亮度青蓝辉光束
+	# 外层青色光束
 	var outer_beam: Line2D = Line2D.new()
 	outer_beam.z_index = 11
 	outer_beam.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	outer_beam.end_cap_mode = Line2D.LINE_CAP_ROUND
 	outer_beam.width = beam_width
-	outer_beam.default_color = Color(0.0, 1.9, 2.3, 0.95)
+	outer_beam.default_color = Color(Scope.CYAN, 0.32)
 	outer_beam.points = PackedVector2Array([start_pos, end_pos])
 
-	# 内芯白热狙击光线
+	# 内芯光线
 	var inner_beam: Line2D = Line2D.new()
 	inner_beam.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	inner_beam.end_cap_mode = Line2D.LINE_CAP_ROUND
 	inner_beam.width = 4.5
-	inner_beam.default_color = Color(2.4, 2.5, 2.6, 1.0)
+	inner_beam.default_color = Color(Scope.CYAN, 0.91)
 	inner_beam.points = PackedVector2Array([start_pos, end_pos])
 	outer_beam.add_child(inner_beam)
 

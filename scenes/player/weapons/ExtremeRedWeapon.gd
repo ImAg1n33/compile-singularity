@@ -92,6 +92,6 @@ func _draw() -> void:
 	var fade: float = 1.0 - t
 	var outer_r: float = slash_radius * lerpf(0.45, 1.04, t)
 	var inner_r: float = slash_radius * lerpf(0.2, 0.85, t)
-	draw_circle(Vector2.ZERO, outer_r, Color(1.9, 0.18, 0.35, fade * 0.24))
-	draw_arc(Vector2.ZERO, outer_r, 0.0, TAU, 56, Color(2.3, 0.45, 0.55, fade * 0.95), lerpf(10.0, 2.5, t), true)
-	draw_arc(Vector2.ZERO, inner_r, 0.0, TAU, 48, Color(2.3, 1.85, 1.7, fade * 0.78), lerpf(4.0, 1.0, t), true)
+	draw_circle(Vector2.ZERO, outer_r, Color(Scope.RED, fade * 0.12))
+	draw_arc(Vector2.ZERO, outer_r, 0.0, TAU, 56, Color(Scope.RED, fade * 0.85), lerpf(10.0, 2.5, t), true)
+	draw_arc(Vector2.ZERO, inner_r, 0.0, TAU, 48, Color(Scope.RED, fade * 0.46), lerpf(4.0, 1.0, t), true)

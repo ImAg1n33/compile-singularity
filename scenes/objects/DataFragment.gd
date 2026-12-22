@@ -1,5 +1,8 @@
 extends Area2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+const ScopeTrail := preload("res://scenes/ui/ScopeTrail.gd")
+
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 
 # 严格保留 M1 调优基线
@@ -33,6 +36,7 @@ var _prime_origin_global: Vector2 = Vector2.ZERO
 var _active_tween: Tween = null
 var _player_ref: Node2D = null
 var _vfx_container: Node = null
+var _outline := Line2D.new()
 
 
 func _ready() -> void:
@@ -44,6 +48,12 @@ func _ready() -> void:
 	_pulse_time = randf() * TAU
 	_life_timer = LIFETIME_TOTAL + GameState.get_fragment_lifetime_bonus()
 	_resolve_refs()
+	_outline.closed = true
+	_outline.antialiased = true
+	_outline.width = 1.8
+	_outline.points = PackedVector2Array([Vector2.UP * 8, Vector2.RIGHT * 8, Vector2.DOWN * 8, Vector2.LEFT * 8])
+	add_child(_outline)
+	_outline.add_child(ScopeTrail.new())
 
 
 func _resolve_refs() -> void:
@@ -244,6 +254,7 @@ func trigger_detonation(chain_state: Dictionary) -> void:
 		return
 
 	is_detonating = true
+	_outline.visible = false
 	is_targeted = false
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
@@ -374,76 +385,20 @@ func _draw() -> void:
 		alpha = 0.25 if sin(_life_timer * freq) < 0.0 else 1.0
 
 	var size_mult: float = 1.45 if is_large else 1.0
-	var base_col: Color = GameState.get_color(color_type)
-	var boost: float = 1.0 if is_pickup_locked else 1.75
+	var ink := Scope.channel(color_type)
+	_outline.default_color = ink
+	_outline.modulate.a = alpha
+	_outline.scale = Vector2.ONE * size_mult
+	draw_set_transform(Vector2.ZERO, 0, _outline.scale)
+	draw_colored_polygon(_outline.points, Color(ink, 0.12 * alpha))
+	draw_rect(Rect2(-1.7, -1.7, 3.4, 3.4), Color(ink, alpha))
+	draw_set_transform(Vector2.ZERO)
 	if is_primed:
-		boost = 2.4
-	var draw_col: Color = Color(base_col.r * boost, base_col.g * boost, base_col.b * boost, alpha)
-	var fill_col: Color = Color(base_col.r, base_col.g, base_col.b, alpha * (0.28 if is_pickup_locked else 0.58))
-
-	if is_primed:
-		var local_orig: Vector2 = to_local(_prime_origin_global)
-		draw_line(local_orig, Vector2.ZERO, Color(draw_col.r, draw_col.g, draw_col.b, 0.85), 2.5, true)
-		draw_arc(Vector2.ZERO, 15.0 * size_mult + sin(_pulse_time * 4.0) * 2.5, 0.0, TAU, 16, draw_col, 2.0, true)
-
+		draw_line(to_local(_prime_origin_global), Vector2.ZERO, Color(ink, 0.85), 2.5, true)
+		draw_arc(Vector2.ZERO, 15 * size_mult + sin(_pulse_time * 4) * 2.5, 0, TAU, 28, ink, 2, true)
 	if is_large:
-		draw_arc(Vector2.ZERO, 15.5, 0.0, TAU, 24, Color(2.0, 2.0, 2.0, 0.78 * alpha), 1.8, true)
-
+		draw_arc(Vector2.ZERO, 15.5, 0, TAU, 24, Color(ink, 0.78 * alpha), 1.8, true)
 	if is_targeted and not is_primed:
-		var r_t: float = 15.5 * size_mult + sin(_pulse_time * 1.8) * 2.0
-		var c: float = 5.5
-		var tc: Color = Color(2.0, 2.0, 2.0, 0.92)
-		draw_polyline(PackedVector2Array([Vector2(-r_t, -r_t + c), Vector2(-r_t, -r_t), Vector2(-r_t + c, -r_t)]), tc, 1.8, true)
-		draw_polyline(PackedVector2Array([Vector2(r_t - c, -r_t), Vector2(r_t, -r_t), Vector2(r_t, -r_t + c)]), tc, 1.8, true)
-		draw_polyline(PackedVector2Array([Vector2(r_t, r_t - c), Vector2(r_t, r_t), Vector2(r_t - c, r_t)]), tc, 1.8, true)
-		draw_polyline(PackedVector2Array([Vector2(-r_t + c, r_t), Vector2(-r_t, r_t), Vector2(-r_t, r_t - c)]), tc, 1.8, true)
-
+		Scope.reticle(self, Vector2.ZERO, 19 * size_mult, Color(Scope.WHITE, 0.9), _pulse_time * 0.15)
 	if is_pickup_locked and not is_being_absorbed:
-		draw_arc(Vector2.ZERO, 12.5 * size_mult, 0.0, TAU, 16, Color(0.95, 0.95, 1.0, 0.35 * alpha), 1.1, true)
-
-	var pulse: float = (1.0 + sin(_pulse_time) * 0.09) * size_mult
-	match color_type:
-		GameState.CodeColor.RED:
-			var s: float = 7.2 * pulse
-			var pts_fill: PackedVector2Array = PackedVector2Array([
-				Vector2(-s, -s * 0.5),
-				Vector2(-s * 0.5, -s),
-				Vector2(s * 0.5, -s),
-				Vector2(s, -s * 0.5),
-				Vector2(s, s * 0.5),
-				Vector2(s * 0.5, s),
-				Vector2(-s * 0.5, s),
-				Vector2(-s, s * 0.5),
-			])
-			var pts_line: PackedVector2Array = pts_fill.duplicate()
-			pts_line.append(pts_fill[0])
-			draw_colored_polygon(pts_fill, fill_col)
-			draw_polyline(pts_line, draw_col, 2.0, true)
-			draw_circle(Vector2.ZERO, 2.4 * pulse, Color(2.0, 1.6, 1.6, alpha))
-
-		GameState.CodeColor.BLUE:
-			var r: float = 9.0 * pulse
-			var pts_b_fill: PackedVector2Array = PackedVector2Array([
-				Vector2(0.0, -r),
-				Vector2(r * 0.72, 0.0),
-				Vector2(0.0, r),
-				Vector2(-r * 0.72, 0.0),
-			])
-			var pts_b_line: PackedVector2Array = pts_b_fill.duplicate()
-			pts_b_line.append(pts_b_fill[0])
-			draw_colored_polygon(pts_b_fill, fill_col)
-			draw_polyline(pts_b_line, draw_col, 2.0, true)
-			draw_circle(Vector2.ZERO, 2.2 * pulse, Color(1.7, 2.1, 2.2, alpha))
-
-		_:
-			# 紫系：发光锯齿晶簇
-			var rh: float = 8.8 * pulse
-			var pts_p_fill: PackedVector2Array = PackedVector2Array()
-			for i in range(6):
-				var ang: float = TAU * float(i) / 6.0
-				pts_p_fill.append(Vector2.from_angle(ang) * rh)
-			var pts_p_line: PackedVector2Array = pts_p_fill.duplicate()
-			pts_p_line.append(pts_p_fill[0])
-			draw_colored_polygon(pts_p_fill, fill_col)
-			draw_polyline(pts_p_line, draw_col, 2.0, true)
-			draw_circle(Vector2.ZERO, 2.5 * pulse, Color(2.1, 1.5, 2.4, alpha))
+		draw_arc(Vector2.ZERO, 12.5 * size_mult, 0, TAU, 20, Color(ink, 0.44 * alpha), 1.1, true)

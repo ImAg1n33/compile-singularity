@@ -83,8 +83,8 @@ func _fire_infinite_sniper(dir: Vector2) -> void:
 		start_pos,
 		actual_end,
 		beam_width,
-		Color(0.15, 2.2, 2.5, 0.96),
-		Color(2.6, 2.7, 2.8, 1.0),
+		Color(Scope.CYAN, 0.32),
+		Color(Scope.CYAN, 0.91),
 		beam_fade_duration
 	)
 	AudioManager.play_sfx(&"shoot_blue", randf_range(1.12, 1.32), -6.5)

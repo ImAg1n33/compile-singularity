@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const BOSS_DOCK_BOTTOM: int = 0
 const BOSS_DOCK_TOP: int = 1
 
@@ -19,7 +21,6 @@ var _pending_max_tier_hint: bool = false
 var _singularity_banner_shown: bool = false
 var _boss_name: String = "核心杀毒网关"
 var _boss_phase: int = 1
-var _boss_flash_timer: float = 0.0
 var _boss_dock: int = BOSS_DOCK_BOTTOM
 var _boss_dock_cooldown: float = 0.0
 var _focus_request_id: int = 0
@@ -86,11 +87,10 @@ func _ready() -> void:
 	_max_tier_hint_shown = false
 	_pending_max_tier_hint = false
 	_singularity_banner_shown = false
-	_boss_flash_timer = 0.0
 	_set_boss_panel_dock(BOSS_DOCK_BOTTOM)
 	_boss_dock_cooldown = 0.0
 	shield_label.text = ""
-	patches_label.text = "补丁: 无"
+	patches_label.text = "补丁  无"
 
 	go_retry_btn.pressed.connect(_on_retry_pressed)
 	go_menu_btn.pressed.connect(_on_menu_pressed)
@@ -118,6 +118,9 @@ func _ready() -> void:
 	SignalBus.game_victory.connect(_on_game_victory)
 	SignalBus.m2_victory.connect(_on_game_victory)
 
+	var player := get_tree().get_first_node_in_group(&"player")
+	if player != null:
+		_on_player_hp_changed(player.hp, player.max_hp)
 	_sync_energy_or_overload_visibility()
 	if GameState.current_form != null:
 		_update_form_label(GameState.current_form)
@@ -183,8 +186,8 @@ func _process(delta: float) -> void:
 	if _no_target_timer > 0.0:
 		_no_target_timer -= delta
 		if _no_target_timer <= 0.0:
-			detonate_status.text = "[右键/空格] 连锁引爆 READY"
-			detonate_status.add_theme_color_override("font_color", Color("#7BFFB2"))
+			detonate_status.text = "连锁引爆    空格 / 右键    READY"
+			detonate_status.add_theme_color_override("font_color", Scope.CYAN)
 
 	var player_node: Node = get_tree().get_first_node_in_group(&"player")
 	var oc_rem: float = 0.0
@@ -192,28 +195,11 @@ func _process(delta: float) -> void:
 		oc_rem = float(player_node.call(&"get_singularity_overclock_remaining"))
 	_overclock_rem_time = oc_rem
 	if oc_rem > 0.0:
-		overload_stack_label.text = "奇点超频 %.1fs (伤+20%% 速+15%%)" % oc_rem
-		overload_stack_label.add_theme_color_override("font_color", Color("#FFD166"))
+		overload_stack_label.text = "奇点超频 %.1fs" % oc_rem
+		overload_stack_label.add_theme_color_override("font_color", Scope.AMBER)
 	elif GameState.current_tier >= 2:
-		overload_stack_label.text = "满 %d 触发 6s 奇点超频" % GameState.get_overload_threshold()
-		overload_stack_label.add_theme_color_override("font_color", Color("#C9DAEE"))
-
-	if _boss_flash_timer > 0.0:
-		_boss_flash_timer = maxf(_boss_flash_timer - delta, 0.0)
-		var b_sb: StyleBoxFlat = boss_panel.get_theme_stylebox("panel") as StyleBoxFlat
-		if b_sb != null:
-			var flash_col: Color = Color("#FFD166") if _boss_phase == 2 else GameState.COLOR_RED
-			b_sb.border_color = flash_col if sin(_boss_flash_timer * 24.0) >= 0.0 else Color("#F0F6FF")
-			b_sb.border_width_left = 3
-			b_sb.border_width_right = 3
-			b_sb.border_width_top = 3
-			b_sb.border_width_bottom = 3
-		if _boss_flash_timer <= 0.0 and b_sb != null:
-			b_sb.border_color = Color("#FFD166") if _boss_phase <= 2 else GameState.COLOR_RED
-			b_sb.border_width_left = 2
-			b_sb.border_width_right = 2
-			b_sb.border_width_top = 2
-			b_sb.border_width_bottom = 2
+		overload_stack_label.text = "满 %d 超频 6s" % GameState.get_overload_threshold()
+		overload_stack_label.add_theme_color_override("font_color", Scope.WHITE)
 
 	if (tutorial_panel.visible or _tutorial_hidden_by_occlusion) and not GameState.is_intermission and not GameState.is_game_over and not GameState.is_victory:
 		var occluded: bool = (not _tutorial_fading) and _is_tutorial_occluding_combat()
@@ -243,12 +229,12 @@ func _process(delta: float) -> void:
 		_stats_refresh_timer = 0.12
 		var enemy_count: int = get_tree().get_nodes_in_group(&"enemies").size()
 		if _wave_index >= GameState.MAX_WAVES:
-			stats_label.text = "WAVE %d/%d · [BOSS 决战] | 敌:%d | 击杀:%d" % [_wave_index, GameState.MAX_WAVES, enemy_count, GameState.total_kills]
+			stats_label.text = "WAVE  %02d / %02d     BOSS\n敌  %02d      击杀  %03d" % [_wave_index, GameState.MAX_WAVES, enemy_count, GameState.total_kills]
 		else:
 			var secs: int = maxi(int(ceilf(_wave_rem_time)), 0)
 			var mm: int = secs / 60
 			var ss: int = secs % 60
-			stats_label.text = "WAVE %d/%d  %02d:%02d | 敌:%d/%d | 击杀:%d" % [_wave_index, GameState.MAX_WAVES, mm, ss, enemy_count, _wave_max_enemies, GameState.total_kills]
+			stats_label.text = "WAVE  %02d / %02d     %02d:%02d\n敌  %02d / %02d       击杀  %03d" % [_wave_index, GameState.MAX_WAVES, mm, ss, enemy_count, _wave_max_enemies, GameState.total_kills]
 
 	if GameState.is_intermission and _banner_active:
 		_dismiss_banner()
@@ -263,8 +249,6 @@ func _process(delta: float) -> void:
 		if elapsed < 0.16:
 			var t_in: float = clampf(elapsed / 0.16, 0.0, 1.0)
 			compile_banner.modulate.a = t_in
-			var s_in: float = lerpf(0.92, 1.0, t_in)
-			compile_banner.scale = Vector2(s_in, s_in)
 		elif elapsed < 2.06:
 			compile_banner.modulate.a = 1.0
 			compile_banner.scale = Vector2.ONE
@@ -278,93 +262,53 @@ func _process(delta: float) -> void:
 
 
 func _setup_styles() -> void:
-	_style_bar(hp_bar, Color("#11192B"), Color("#F0F6FF"))
-	_style_bar(red_bar, Color("#240D18"), GameState.COLOR_RED)
-	_style_bar(blue_bar, Color("#0A1E2B"), GameState.COLOR_BLUE)
-	_style_bar(purple_bar, Color("#1F0E2E"), GameState.COLOR_PURPLE)
-	_style_bar(overload_bar, Color("#261D0B"), Color("#FFD166"))
-	_style_bar(boss_hp_bar, Color("#1F180D"), Color("#FFD166"))
-	_style_bar(detonate_bar, Color("#141D30"), Color("#7BFFB2"))
-
-	var panel_sb: StyleBoxFlat = StyleBoxFlat.new()
-	panel_sb.bg_color = Color(0.04, 0.06, 0.11, 0.78)
-	panel_sb.border_color = Color(0.2, 0.32, 0.52, 0.65)
-	panel_sb.border_width_left = 1
-	panel_sb.border_width_right = 1
-	panel_sb.border_width_top = 1
-	panel_sb.border_width_bottom = 1
-	panel_sb.corner_radius_top_left = 4
-	panel_sb.corner_radius_top_right = 4
-	panel_sb.corner_radius_bottom_left = 4
-	panel_sb.corner_radius_bottom_right = 4
-	detonate_panel.add_theme_stylebox_override("panel", panel_sb)
-
-	var boss_sb: StyleBoxFlat = panel_sb.duplicate() as StyleBoxFlat
-	boss_sb.bg_color = Color(0.07, 0.06, 0.09, 0.88)
-	boss_sb.border_color = Color("#FFD166")
-	boss_sb.border_width_left = 2
-	boss_sb.border_width_right = 2
-	boss_sb.border_width_top = 2
-	boss_sb.border_width_bottom = 2
-	boss_sb.content_margin_left = 0
-	boss_sb.content_margin_right = 0
-	boss_sb.content_margin_top = 0
-	boss_sb.content_margin_bottom = 0
-	boss_panel.add_theme_stylebox_override("panel", boss_sb)
-
-	var tut_sb: StyleBoxFlat = panel_sb.duplicate() as StyleBoxFlat
-	tut_sb.bg_color = Color(0.04, 0.07, 0.13, 0.66)
-	tut_sb.border_color = Color(0.0, 0.85, 1.0, 0.42)
-	tut_sb.content_margin_left = 16
-	tut_sb.content_margin_right = 16
-	tut_sb.content_margin_top = 6
-	tut_sb.content_margin_bottom = 6
-	tutorial_panel.add_theme_stylebox_override("panel", tut_sb)
-
-	var banner_sb: StyleBoxFlat = StyleBoxFlat.new()
-	banner_sb.bg_color = Color(0.04, 0.07, 0.14, 0.9)
-	banner_sb.border_color = Color("#00E5FF")
-	banner_sb.border_width_top = 2
-	banner_sb.border_width_bottom = 2
-	banner_sb.border_width_left = 6
-	banner_sb.border_width_right = 6
-	banner_sb.content_margin_left = 24
-	banner_sb.content_margin_right = 24
-	banner_sb.content_margin_top = 10
-	banner_sb.content_margin_bottom = 10
-	compile_banner.add_theme_stylebox_override("panel", banner_sb)
+	var empty := StyleBoxEmpty.new()
+	for panel: PanelContainer in [detonate_panel, boss_panel, tutorial_panel, compile_banner]:
+		panel.add_theme_stylebox_override("panel", empty)
+	for branch: Control in [$Root/TopPanel, boss_panel, detonate_panel, tutorial_panel, compile_banner, patches_label, $Root/HelpLabel]:
+		var labels := branch.find_children("*", "Label")
+		if branch is Label:
+			labels.append(branch)
+		for label: Label in labels:
+			label.add_theme_color_override("font_color", Color(Scope.WHITE, 0.88))
+			label.add_theme_color_override("font_outline_color", Scope.GLASS)
+			label.add_theme_constant_override("outline_size", 4)
+	for bar: ProgressBar in [hp_bar, red_bar, blue_bar, purple_bar, overload_bar, boss_hp_bar, detonate_bar]:
+		bar.add_theme_stylebox_override("background", empty)
+		bar.add_theme_stylebox_override("fill", empty)
+		bar.draw.connect(_draw_led.bind(bar))
+	_style_bar(hp_bar, Scope.WHITE)
+	_style_bar(overload_bar, Scope.AMBER)
+	_style_bar(boss_hp_bar, Scope.AMBER)
+	_style_bar(detonate_bar, Scope.CYAN)
+	for bar: ProgressBar in [red_bar, blue_bar, purple_bar]:
+		var ink := Scope.channel(bar.get_parent().get_index() + 1)
+		_style_bar(bar, ink)
+		for label: Label in bar.get_parent().find_children("*", "Label"):
+			label.add_theme_color_override("font_color", ink)
+	overload_value.add_theme_color_override("font_color", Scope.AMBER)
+	shield_label.add_theme_color_override("font_color", Scope.CYAN)
+	boss_name_label.add_theme_color_override("font_color", Scope.AMBER)
 
 
-func _style_bar(bar: ProgressBar, bg_col: Color, fill_col: Color) -> void:
-	var bg: StyleBoxFlat = StyleBoxFlat.new()
-	bg.bg_color = bg_col
-	bg.border_color = Color(fill_col.r, fill_col.g, fill_col.b, 0.38)
-	bg.border_width_left = 1
-	bg.border_width_right = 1
-	bg.border_width_top = 1
-	bg.border_width_bottom = 1
-	bg.content_margin_left = 0
-	bg.content_margin_right = 0
-	bg.content_margin_top = 0
-	bg.content_margin_bottom = 0
-	bg.corner_radius_top_left = 2
-	bg.corner_radius_top_right = 2
-	bg.corner_radius_bottom_left = 2
-	bg.corner_radius_bottom_right = 2
+func _style_bar(bar: ProgressBar, ink: Color) -> void:
+	if bar.get_meta(&"ink", Color.TRANSPARENT) != ink:
+		bar.set_meta(&"ink", ink)
+		bar.queue_redraw()
 
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = fill_col
-	fill.content_margin_left = 0
-	fill.content_margin_right = 0
-	fill.content_margin_top = 0
-	fill.content_margin_bottom = 0
-	fill.corner_radius_top_left = 2
-	fill.corner_radius_top_right = 2
-	fill.corner_radius_bottom_left = 2
-	fill.corner_radius_bottom_right = 2
 
-	bar.add_theme_stylebox_override("background", bg)
-	bar.add_theme_stylebox_override("fill", fill)
+func _draw_led(bar: ProgressBar) -> void:
+	var ink: Color = bar.get_meta(&"ink")
+	var count := maxi(1, roundi(bar.size.x / 9.6))
+	var step := bar.size.x / count
+	bar.draw_rect(Rect2(-Vector2.ONE, bar.size + Vector2.ONE * 2), Scope.GLASS)
+	for i in count:
+		var cell := Rect2(roundf(i * step), 0, roundf((i + 1) * step) - roundf(i * step) - 2, bar.size.y)
+		bar.draw_rect(cell, Scope.SCALE)
+		var level := clampf(bar.ratio * count - i, 0, 1)
+		if level > 0:
+			cell.size.x *= level
+			bar.draw_rect(cell, ink)
 
 
 func _on_player_hp_changed(current_hp: float, max_hp: float) -> void:
@@ -372,8 +316,8 @@ func _on_player_hp_changed(current_hp: float, max_hp: float) -> void:
 	hp_bar.value = clampf(current_hp, 0.0, max_hp)
 	hp_value.text = "%d/%d" % [int(ceilf(current_hp)), int(roundf(max_hp))]
 	var ratio: float = current_hp / maxf(max_hp, 1.0)
-	var fill_col: Color = Color("#FF2E54") if ratio <= 0.3 else Color("#F0F6FF")
-	_style_bar(hp_bar, Color("#11192B"), fill_col)
+	var fill_col: Color = Scope.RED if ratio <= 0.3 else Scope.WHITE
+	_style_bar(hp_bar, fill_col)
 
 
 func _on_player_shield_changed(current_shield: float, max_shield: float, aegis_ready: bool) -> void:
@@ -411,17 +355,17 @@ func _on_overload_progress_changed(progress: int, threshold: int, _overclock_rem
 	overload_bar.value = clampf(float(progress), 0.0, float(threshold))
 	overload_value.text = "%d / %d" % [progress, threshold]
 	if _overclock_rem_time <= 0.0:
-		overload_stack_label.text = "满 %d 触发 6s 奇点超频" % threshold
-		overload_stack_label.add_theme_color_override("font_color", Color("#C9DAEE"))
+		overload_stack_label.text = "满 %d 超频 6s" % threshold
+		overload_stack_label.add_theme_color_override("font_color", Scope.WHITE)
 
 
 func _on_singularity_overload_triggered(duration: float = 6.0) -> void:
 	_overclock_rem_time = duration
-	overload_stack_label.text = "奇点超频 %.1fs (伤+20%% 速+15%%)" % _overclock_rem_time
-	overload_stack_label.add_theme_color_override("font_color", Color("#FFD166"))
+	overload_stack_label.text = "奇点超频 %.1fs" % _overclock_rem_time
+	overload_stack_label.add_theme_color_override("font_color", Scope.AMBER)
 	if not _singularity_banner_shown:
 		_singularity_banner_shown = true
-		_show_text_banner(">> SINGULARITY OVERLOAD! (6s 全伤害+20% · 攻速+15%)", Color("#FFD166"))
+		_show_text_banner("奇点超频    6s   伤害 +20%   攻速 +15%", Scope.AMBER)
 
 
 func _set_boss_panel_dock(dock: int) -> void:
@@ -545,12 +489,12 @@ func _on_patch_acquired(_patch: Resource) -> void:
 	for key in GameState.patch_stacks.keys():
 		var cnt: int = int(GameState.patch_stacks[key])
 		tags.append("[%s]" % String(key) if cnt == 1 else "[%s×%d]" % [String(key), cnt])
-	patches_label.text = "已装补丁: %s" % (" ".join(tags) if not tags.is_empty() else "无")
+	patches_label.text = "补丁  %s" % (" ".join(tags) if not tags.is_empty() else "无")
 
 
 func _update_form_label(form: EvolutionFormData) -> void:
 	form_label.text = "[%d阶] %s" % [form.tier, form.display_name]
-	form_label.add_theme_color_override("font_color", form.core_color)
+	form_label.add_theme_color_override("font_color", Scope.trace_color(form.core_color))
 
 
 func _on_form_evolved(new_form: Resource) -> void:
@@ -564,7 +508,7 @@ func _on_form_evolved(new_form: Resource) -> void:
 		if form.tier >= 2 and not _max_tier_hint_shown:
 			_pending_max_tier_hint = true
 		return
-	_show_text_banner(">> COMPILE COMPLETE: [%s]" % form.display_name, form.core_color)
+	_show_text_banner("编译成功    %s" % form.display_name, Scope.trace_color(form.core_color))
 	if form.tier >= 2 and not _max_tier_hint_shown:
 		_show_max_tier_hint()
 
@@ -572,12 +516,9 @@ func _on_form_evolved(new_form: Resource) -> void:
 func _show_text_banner(text: String, accent_col: Color) -> void:
 	compile_label.text = text
 	compile_label.add_theme_color_override("font_color", accent_col)
-	var sb: StyleBoxFlat = compile_banner.get_theme_stylebox("panel") as StyleBoxFlat
-	if sb != null:
-		sb.border_color = accent_col
 	compile_banner.visible = true
 	compile_banner.modulate.a = 0.0
-	compile_banner.scale = Vector2(0.92, 0.92)
+	compile_banner.scale = Vector2.ONE
 	compile_banner.pivot_offset = compile_banner.size * 0.5
 	_banner_start_usec = Time.get_ticks_usec()
 	_banner_active = true
@@ -588,20 +529,20 @@ func _on_detonate_cooldown_changed(remaining: float, duration: float) -> void:
 	if remaining <= 0.001:
 		detonate_bar.value = duration
 		if _no_target_timer <= 0.0:
-			detonate_status.text = "[右键/空格] 连锁引爆 READY"
-			detonate_status.add_theme_color_override("font_color", Color("#7BFFB2"))
-			_style_bar(detonate_bar, Color("#141D30"), Color("#7BFFB2"))
+			detonate_status.text = "连锁引爆    空格 / 右键    READY"
+			detonate_status.add_theme_color_override("font_color", Scope.CYAN)
+			_style_bar(detonate_bar, Scope.CYAN)
 	else:
 		detonate_bar.value = clampf(duration - remaining, 0.0, duration)
-		detonate_status.text = "[右键/空格] 连锁引爆 CD %.1fs" % remaining
-		detonate_status.add_theme_color_override("font_color", Color("#9EB4D6"))
-		_style_bar(detonate_bar, Color("#141D30"), Color("#4D7AB8"))
+		detonate_status.text = "连锁引爆    空格 / 右键    %.1fs" % remaining
+		detonate_status.add_theme_color_override("font_color", Scope.WHITE)
+		_style_bar(detonate_bar, Color(Scope.CYAN, 0.7))
 
 
 func _on_detonate_failed_no_target() -> void:
 	_no_target_timer = 0.45
-	detonate_status.text = "[右键/空格] 320px 内无碎片目标"
-	detonate_status.add_theme_color_override("font_color", Color("#FFD166"))
+	detonate_status.text = "连锁引爆    320px 内无目标"
+	detonate_status.add_theme_color_override("font_color", Scope.AMBER)
 
 
 func _on_fragment_chain_exploded(_chain_count: int, _world_pos: Vector2) -> void:
@@ -643,7 +584,6 @@ func _on_boss_spawned(p_name: String, max_hp: float) -> void:
 	boss_name_label.text = "%s [%s]" % [_boss_name, _boss_phase_label(1)]
 	boss_hp_value.text = "%d / %d" % [int(ceilf(max_hp)), int(roundf(max_hp))]
 	# 停靠在底部居中安全位（动态避让），不遮挡上方 Boss 本体与预警
-	_boss_flash_timer = 0.7
 
 
 func _on_boss_hp_changed(current_hp: float, max_hp: float, phase: int) -> void:
@@ -652,14 +592,13 @@ func _on_boss_hp_changed(current_hp: float, max_hp: float, phase: int) -> void:
 	boss_hp_bar.value = clampf(current_hp, 0.0, max_hp)
 	boss_name_label.text = "%s [%s]" % [_boss_name, _boss_phase_label(phase)]
 	boss_hp_value.text = "%d / %d" % [int(ceilf(current_hp)), int(roundf(max_hp))]
-	var fill_col: Color = Color("#F0F6FF") if phase == 1 else (Color("#FFD166") if phase == 2 else GameState.COLOR_RED)
-	_style_bar(boss_hp_bar, Color("#1F180D"), fill_col)
+	var fill_col: Color = Scope.AMBER if phase < 3 else Scope.RED
+	_style_bar(boss_hp_bar, fill_col)
 
 
 func _on_boss_phase_changed(phase: int) -> void:
 	_boss_phase = phase
 	boss_name_label.text = "%s [%s]" % [_boss_name, _boss_phase_label(phase)]
-	_boss_flash_timer = 1.2
 
 
 func _on_boss_defeated() -> void:

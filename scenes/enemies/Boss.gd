@@ -1,13 +1,15 @@
 extends CharacterBody2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const HIT_FLASH_SHADER: Shader = preload("res://assets/shaders/hit_flash.gdshader")
 const ENEMY_BULLET_SCENE: PackedScene = preload("res://scenes/enemies/EnemyBullet.tscn")
 const BOSS_LASER_SCENE: PackedScene = preload("res://scenes/enemies/BossLaserHazard.tscn")
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 
-const COLOR_PLATINUM: Color = Color("#F0F6FF")
-const COLOR_GOLD: Color = Color("#FFD166")
-const COLOR_DANGER: Color = Color("#FF2E54")
+const COLOR_PLATINUM: Color = Scope.WHITE
+const COLOR_GOLD: Color = Scope.AMBER
+const COLOR_DANGER: Color = Scope.RED
 
 const FIREWALL_TARGET_INSET: float = 0.18
 const FIREWALL_SHRINK_DURATION: float = 2.5
@@ -79,6 +81,7 @@ func _ready() -> void:
 
 	_flash_material = ShaderMaterial.new()
 	_flash_material.shader = HIT_FLASH_SHADER
+	_flash_material.set_shader_parameter(&"flash_color", Scope.AMBER)
 	_flash_material.set_shader_parameter(&"flash_amount", 0.0)
 	visual_root.material = _flash_material
 	outer_ring.use_parent_material = true
@@ -106,18 +109,18 @@ func _build_geometry() -> void:
 	outer_ring.points = outer_pts
 	outer_ring.closed = true
 	outer_ring.width = 4.5
-	outer_ring.default_color = Color(COLOR_GOLD.r * 1.65, COLOR_GOLD.g * 1.65, COLOR_GOLD.b * 1.65, 1.0)
+	outer_ring.default_color = COLOR_GOLD
 
 	var inner_pts: PackedVector2Array = PackedVector2Array()
 	for i in range(8):
 		var a2: float = TAU * float(i) / 8.0 + PI * 0.125
 		inner_pts.append(Vector2.from_angle(a2) * 46.0)
 	inner_poly.polygon = inner_pts
-	inner_poly.color = Color(0.94, 0.96, 1.0, 0.28)
+	inner_poly.color = Color(Scope.AMBER, 0.12)
 	inner_line.points = inner_pts
 	inner_line.closed = true
 	inner_line.width = 3.8
-	inner_line.default_color = Color(COLOR_PLATINUM.r * 1.85, COLOR_PLATINUM.g * 1.85, COLOR_PLATINUM.b * 1.85, 1.0)
+	inner_line.default_color = Color(Scope.AMBER, 0.85)
 
 
 func get_contact_damage() -> float:
@@ -495,18 +498,18 @@ func _draw() -> void:
 	# 核心能量脉冲
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	var core_col: Color = COLOR_PLATINUM if phase == 1 else (COLOR_GOLD if phase == 2 else COLOR_DANGER)
-	draw_circle(Vector2.ZERO, 16.0 + pulse * 6.0, Color(core_col.r * 1.9, core_col.g * 1.9, core_col.b * 1.9, 0.85))
+	Scope.reticle(self, Vector2.ZERO, 16.0 + pulse * 6.0, core_col, pulse * 0.5)
 	draw_arc(Vector2.ZERO, 86.0 + pulse * 4.0, 0.0, TAU, 48, Color(core_col.r, core_col.g, core_col.b, 0.25), 2.0, true)
 
 	# 病毒标记提示
 	if _virus_active:
-		draw_arc(Vector2.ZERO, 96.0, 0.0, TAU, 36, Color(1.8, 0.4, 2.3, 0.65), 3.0, true)
+		draw_arc(Vector2.ZERO, 96.0, 0.0, TAU, 36, Color(Scope.VIOLET, 0.65), 3.0, true)
 
 	# 冲锋红线预警（0.85s）
 	if _charge_state == 1:
 		var line_len: float = 520.0
 		var d: float = 48.0
-		var col: Color = Color(2.2, 0.22, 0.35, 0.9)
+		var col: Color = Color(Scope.RED, 0.9)
 		while d < line_len:
 			draw_line(_charge_dir * d, _charge_dir * minf(d + 22.0, line_len), col, 5.0, true)
 			d += 38.0

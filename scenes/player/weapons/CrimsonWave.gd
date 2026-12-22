@@ -1,5 +1,7 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 
 var direction: Vector2 = Vector2.RIGHT
@@ -91,5 +93,5 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	var fade: float = clampf(1.0 - (_traveled / maxf(max_distance, 1.0)) * 0.72, 0.25, 1.0)
 	var arc_r: float = 34.0
-	draw_arc(Vector2(-12.0, 0.0), arc_r, -PI * 0.42, PI * 0.42, 18, Color(2.2, 0.22, 0.42, fade * 0.92), 8.0, true)
-	draw_arc(Vector2(-8.0, 0.0), arc_r - 2.0, -PI * 0.36, PI * 0.36, 16, Color(2.3, 1.75, 1.75, fade * 0.85), 2.8, true)
+	draw_arc(Vector2(-12.0, 0.0), arc_r, -PI * 0.42, PI * 0.42, 18, Color(Scope.RED, fade * 0.85), 8.0, true)
+	draw_arc(Vector2(-8.0, 0.0), arc_r - 2.0, -PI * 0.36, PI * 0.36, 16, Color(Scope.RED, fade * 0.46), 2.8, true)

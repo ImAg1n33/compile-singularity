@@ -1,5 +1,7 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const BASE_ENEMY_SCENE: PackedScene = preload("res://scenes/enemies/BaseEnemy.tscn")
 const BOSS_SCENE: PackedScene = preload("res://scenes/enemies/Boss.tscn")
 const ENEMY_BRUTE_DATA: EnemyData = preload("res://resources/enemies/enemy_brute.tres")
@@ -650,8 +652,8 @@ func _draw() -> void:
 		var data: EnemyData = entry["data"] as EnemyData
 		var is_elite: bool = bool(entry.get("elite", false))
 		var frac: float = 1.0 - clampf(float(entry["time"]) / SPAWN_TELEGRAPH_TIME, 0.0, 1.0)
-		var base_c: Color = Color(1.0, 1.0, 1.0) if is_elite else data.base_color
-		var col: Color = Color(base_c.r * 1.5, base_c.g * 1.5, base_c.b * 1.5, lerpf(0.25, 0.95, frac))
+		var base_c: Color = Scope.AMBER if is_elite else Scope.channel(data.color_type)
+		var col: Color = Color(base_c, lerpf(0.25, 0.95, frac))
 		var r: float = lerpf(36.0 if is_elite else 32.0, data.body_radius * (1.5 if is_elite else 1.0), frac)
 		draw_rect(Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), col, false, 3.0 if is_elite else 2.0)
 		draw_line(pos + Vector2(-8.0, 0.0), pos + Vector2(8.0, 0.0), col, 1.5)
