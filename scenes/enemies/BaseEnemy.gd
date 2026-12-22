@@ -73,7 +73,7 @@ var _virus_triggered: bool = false
 var _virus_immune_timer: float = 0.0
 var _virus_visited: Dictionary = {}
 
-# 保龄球轰飞状态（红+紫·爆裂重锤）
+# 保龄球轰飞状态（红紫·雪崩击穿）
 var _bowling_active: bool = false
 var _bowling_damage: float = 48.0
 var _bowling_radius: float = 125.0

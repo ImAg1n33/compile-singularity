@@ -19,6 +19,19 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var half: Vector2 = GameState.ARENA_HALF_SIZE
+	draw_rect(Rect2(-half * 3, half * 6), Scope.GLASS)
+	Scope.polar(self, Vector2.ZERO, half, 75.0, ceili(half.length() / 75.0))
+	for x in range(-int(half.x) + 150, int(half.x), 150):
+		for y in range(-int(half.y) + 150, int(half.y), 150):
+			var p := Vector2(x, y)
+			draw_line(p - Vector2(5, 0), p + Vector2(5, 0), Scope.SCALE)
+			draw_line(p - Vector2(0, 5), p + Vector2(0, 5), Scope.SCALE)
+	# Label the 300 px sectors at their center crosses.
+	for row in 4:
+		for col in 6:
+			var center := -half + Vector2(col, row) * 300 + Vector2(150, 150)
+			draw_string(Scope.FONT, center + Vector2(10, -9), "%s%02d" % ["ABCD"[row], col + 1],
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(Scope.WHITE, 0.17))
 	draw_rect(Rect2(-half, half * 2), Scope.SCALE, false, 2.0)
 	for x in [-1, 1]:
 		for y in [-1, 1]:

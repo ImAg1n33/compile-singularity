@@ -1,0 +1,54 @@
+[gd_resource type="AudioBusLayout" load_steps=5 format=3]
+
+[sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_dhdms"]
+ceiling_db = -1.5
+threshold_db = -1.5
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_6gx0s"]
+cutoff_hz = 3800.0
+resonance = 0.5
+
+[sub_resource type="AudioEffectCompressor" id="AudioEffectCompressor_nfu5u"]
+threshold = -18.0
+ratio = 4.0
+attack_us = 1000.0
+release_ms = 155.0
+
+[sub_resource type="AudioEffectLowPassFilter" id="AudioEffectLowPassFilter_7hakw"]
+cutoff_hz = 3000.0
+resonance = 0.5
+
+[resource]
+bus/0/name = &"Master"
+bus/0/effect/0/effect = SubResource("AudioEffectLimiter_dhdms")
+bus/0/effect/0/enabled = true
+bus/1/name = &"SFX_Weapon"
+bus/1/solo = false
+bus/1/mute = false
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("AudioEffectLowPassFilter_6gx0s")
+bus/1/effect/0/enabled = true
+bus/2/name = &"SFX_Explosion"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("AudioEffectCompressor_nfu5u")
+bus/2/effect/0/enabled = true
+bus/2/effect/1/effect = SubResource("AudioEffectLowPassFilter_7hakw")
+bus/2/effect/1/enabled = true
+bus/3/name = &"SFX_UI"
+bus/3/solo = false
+bus/3/mute = false
+bus/3/bypass_fx = false
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"BGM"
+bus/4/solo = false
+bus/4/mute = false
+bus/4/bypass_fx = false
+bus/4/volume_db = 0.0
+bus/4/send = &"Master"

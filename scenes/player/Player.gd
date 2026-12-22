@@ -54,6 +54,7 @@ var _afterimage_timer: float = 0.0
 var _pending_intermission_evolve_fx: bool = false
 var _pending_evolve_fx_color: Color = Color.WHITE
 
+@onready var beam_trace: Line2D = $BeamTrace
 @onready var visual_root: Node2D = $VisualRoot
 @onready var outer_line: Line2D = $VisualRoot/OuterLine
 @onready var core_line: Line2D = $VisualRoot/CoreLine
@@ -746,7 +747,7 @@ func _draw() -> void:
 	if current_form != null and current_form.tier >= 1:
 		var fc: Color = current_form.core_color
 		ring_col = Color(Scope.trace_color(fc), 0.13)
-	draw_arc(Vector2.ZERO, PICKUP_RADIUS, 0.0, TAU, 72, ring_col, 0.7, true)
+	draw_arc(beam_trace.ring_offset, PICKUP_RADIUS, 0.0, TAU, 72, ring_col, 0.7, true)
 
 	# 1/2 阶紫色形态：环绕 3 颗旋转紫节点
 	if current_form != null and (current_form.visual_style == &"purple_nodes" or current_form.visual_style == &"purple_hive"):
@@ -761,8 +762,8 @@ func _draw() -> void:
 	# 过载护盾环
 	if overload_shield > 0.0:
 		var ratio: float = clampf(overload_shield / MAX_OVERLOAD_SHIELD, 0.0, 1.0)
-		draw_arc(Vector2.ZERO, 33.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 28, Scope.CYAN, 2.4, true)
+		draw_arc(beam_trace.ring_offset, 33.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 28, Scope.CYAN, 2.4, true)
 
 	# 奇点超频光环（6s 临时全伤害+20% / 攻速+15%）
 	if _singularity_overclock_timer > 0.0:
-		draw_arc(Vector2.ZERO, 40.0, 0.0, TAU, 36, Scope.AMBER, 2.2, true)
+		draw_arc(beam_trace.ring_offset, 40.0, 0.0, TAU, 36, Scope.AMBER, 2.2, true)

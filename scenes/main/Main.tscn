@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scenes/main/Main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/main/ArenaBackground.gd" id="2_bg"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="8_pause"]
 
 [ext_resource type="Script" path="res://scenes/main/ScopeFace.gd" id="10_face"]
+[ext_resource type="Script" path="res://scenes/main/GroundEchoes.gd" id="11_echoes"]
 [ext_resource type="Shader" path="res://scenes/ui/ScopeGlass.gdshader" id="9_glass"]
 
 [sub_resource type="ShaderMaterial" id="Glass"]
@@ -45,7 +46,7 @@ script = ExtResource("1_main")
 environment = SubResource("Environment_neon")
 
 [node name="Graticule" type="CanvasLayer" parent="."]
-layer = -5
+layer = 8
 
 [node name="Face" type="Control" parent="Graticule"]
 anchor_right = 1.0
@@ -69,6 +70,9 @@ mouse_filter = 2
 [node name="ArenaBackground" type="Node2D" parent="."]
 z_index = -20
 script = ExtResource("2_bg")
+
+[node name="GroundEchoes" type="Node2D" parent="ArenaBackground"]
+script = ExtResource("11_echoes")
 
 [node name="ArenaWalls" type="StaticBody2D" parent="."]
 collision_layer = 1

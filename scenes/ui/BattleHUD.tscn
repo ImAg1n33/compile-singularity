@@ -263,6 +263,17 @@ text = "编译成功"
 horizontal_alignment = 2
 vertical_alignment = 1
 
+[node name="Coordinates" type="Label" parent="Root"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 34.0
+offset_top = -110.0
+offset_right = 285.0
+offset_bottom = -85.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 15
+text = "X  +0000     Y  +0000"
+
 [node name="DetonatePanel" type="PanelContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 2

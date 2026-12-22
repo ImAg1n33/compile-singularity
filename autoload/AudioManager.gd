@@ -2,72 +2,85 @@ extends Node
 
 signal mute_changed(muted: bool)
 
-const SAMPLE_RATE: int = 22050
-const POOL_SIZE: int = 16
+const Sounds := preload("res://autoload/InstrumentSounds.gd")
+const AUDIO_DIR := "res://assets/audio/"
+const WEAPON := &"SFX_Weapon"
+const EXPLOSION := &"SFX_Explosion"
+const UI := &"SFX_UI"
+const EXPLOSION_LIMIT := 3
+const RETRIGGER_MS := 50
+const FIRE := [&"shoot_blank", &"shoot_red", &"shoot_blue", &"shoot_purple", &"boomerang", &"hammer_slam"]
+const DEBOUNCE := [&"hit", &"player_hit", &"pickup", &"shield_block", &"enemy_die", &"virus_pop"]
 
-var is_muted: bool = false
-
+var is_muted := false
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
-var _next_player_idx: int = 0
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _last_play_ms: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_rng.randomize()
-	_init_pool()
+	_init_pool(WEAPON, 8)
+	_init_pool(EXPLOSION, EXPLOSION_LIMIT)
+	_init_pool(UI, 5)
 	_build_sfx_bank()
 
 
 func _exit_tree() -> void:
-	for p in _players:
-		if is_instance_valid(p):
-			p.stop()
-			p.stream = null
+	for player in _players:
+		if is_instance_valid(player):
+			player.stop()
+			player.stream = null
 	_players.clear()
 	_streams.clear()
 
 
-func _init_pool() -> void:
-	for i in range(POOL_SIZE):
-		var p: AudioStreamPlayer = AudioStreamPlayer.new()
-		p.bus = &"Master"
-		add_child(p)
-		_players.append(p)
+func _init_pool(bus: StringName, size: int) -> void:
+	for i in size:
+		var player := AudioStreamPlayer.new()
+		player.bus = bus
+		player.max_polyphony = 1
+		if bus == EXPLOSION:
+			player.finished.connect(_balance_explosions)
+		add_child(player)
+		_players.append(player)
 
 
 func _build_sfx_bank() -> void:
-	_streams[&"shoot_blank"] = _synth_tone(0.055, 760.0, 420.0, 0.16, &"square", 0.0)
-	_streams[&"shoot_red"] = _synth_tone(0.11, 280.0, 95.0, 0.24, &"saw", 0.26)
-	_streams[&"shoot_blue"] = _synth_tone(0.09, 1280.0, 520.0, 0.17, &"sine", 0.08)
-	_streams[&"hit"] = _synth_tone(0.04, 340.0, 180.0, 0.14, &"noise_mix", 0.5)
-	_streams[&"enemy_die"] = _synth_tone(0.13, 240.0, 68.0, 0.22, &"square", 0.45)
-	_streams[&"pickup"] = _synth_tone(0.075, 580.0, 1140.0, 0.2, &"sine", 0.0)
-	_streams[&"explode"] = _synth_tone(0.22, 185.0, 48.0, 0.34, &"saw", 0.55)
-	_streams[&"detonate_empty"] = _synth_tone(0.08, 220.0, 165.0, 0.18, &"triangle", 0.05)
-	_streams[&"evolve"] = _synth_arpeggio([392.0, 523.25, 659.25, 783.99, 1046.5], 0.075, 0.28)
-	_streams[&"player_hit"] = _synth_tone(0.16, 150.0, 55.0, 0.34, &"saw", 0.45)
-	_streams[&"shoot_purple"] = _synth_tone(0.065, 520.0, 290.0, 0.16, &"triangle", 0.14)
-	_streams[&"virus_pop"] = _synth_tone(0.18, 310.0, 72.0, 0.28, &"saw", 0.42)
-	_streams[&"hammer_slam"] = _synth_tone(0.2, 165.0, 42.0, 0.3, &"square", 0.5)
-	_streams[&"boomerang"] = _synth_tone(0.11, 440.0, 880.0, 0.15, &"triangle", 0.08)
-	_streams[&"shield_block"] = _synth_tone(0.14, 920.0, 620.0, 0.26, &"sine", 0.08)
-	_streams[&"wave_clear"] = _synth_arpeggio([523.25, 659.25, 783.99, 1046.5], 0.09, 0.26)
-	_streams[&"victory"] = _synth_arpeggio([392.0, 523.25, 659.25, 783.99, 987.77, 1046.5], 0.11, 0.32)
-	# M3 Boss / 奇点 / 失败音效
-	_streams[&"singularity"] = _synth_tone(0.42, 120.0, 44.0, 0.42, &"saw", 0.35)
-	_streams[&"boss_laser_warn"] = _synth_tone(0.14, 980.0, 1260.0, 0.2, &"square", 0.04)
-	_streams[&"boss_laser_fire"] = _synth_tone(0.38, 420.0, 88.0, 0.36, &"saw", 0.52)
-	_streams[&"boss_phase"] = _synth_arpeggio([196.0, 261.63, 185.0, 311.13], 0.09, 0.32)
-	_streams[&"defeat"] = _synth_arpeggio([392.0, 311.13, 261.63, 196.0], 0.13, 0.3)
+	var synth := Sounds.new()
+	var keys := Sounds.PULSES.keys() + Sounds.SEQUENCES.keys() + [&"explode", &"ui_click"]
+	for key: StringName in keys:
+		var stem := "explosion" if key == &"explode" else String(key)
+		var external := _load_sound(stem)
+		_streams[key] = external if external != null else synth.build(key)
+
+
+func _load_sound(stem: String) -> AudioStream:
+	for ext in [".ogg", ".wav"]:
+		var path: String = AUDIO_DIR + stem + ext
+		if not ResourceLoader.exists(path, "AudioStream"):
+			continue
+		var stream := ResourceLoader.load(path, "AudioStream", ResourceLoader.CACHE_MODE_IGNORE) as AudioStream
+		if stream == null or stream.get_length() <= 0.0:
+			continue
+		# SFX must release their voice even when a source was imported with looping.
+		if stream is AudioStreamOggVorbis:
+			stream.loop = false
+		elif stream is AudioStreamWAV:
+			stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+		else:
+			continue
+		return stream
+	return null
 
 
 func set_muted(muted: bool) -> void:
 	is_muted = muted
-	var bus_idx: int = AudioServer.get_bus_index(&"Master")
-	if bus_idx >= 0:
-		AudioServer.set_bus_mute(bus_idx, is_muted)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Master"), muted)
+	if muted:
+		for player in _players:
+			player.stop()
+		_last_play_ms.clear()
 	mute_changed.emit(is_muted)
 
 
@@ -76,108 +89,61 @@ func toggle_mute() -> bool:
 	return is_muted
 
 
+func _bus_for(key: StringName) -> StringName:
+	if key in [&"explode", &"virus_pop", &"hammer_slam"]:
+		return EXPLOSION
+	if key in FIRE or key in [&"hit", &"enemy_die", &"player_hit", &"shield_block", &"boss_laser_fire"]:
+		return WEAPON
+	return UI
+
+
+func _balance_explosions() -> void:
+	var count := 0
+	for p in _players:
+		if p.bus == EXPLOSION and p.playing:
+			count += 1
+	if count == 0:
+		return
+	# Equal-power gain reduction applies to existing voices as well as new ones.
+	var reduction := linear_to_db(1.0 / sqrt(float(count)))
+	for p in _players:
+		if p.bus == EXPLOSION and p.playing:
+			p.volume_db = float(p.get_meta(&"base_db")) + reduction
+
+
 func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float = -6.0) -> void:
-	if is_muted or not _streams.has(sfx_name) or _players.is_empty():
+	if is_muted or not _streams.has(sfx_name):
 		return
-	var stream: AudioStreamWAV = _streams[sfx_name] as AudioStreamWAV
-	if stream == null:
+	var bus := _bus_for(sfx_name)
+	var now := Time.get_ticks_msec()
+	var is_shot := sfx_name in FIRE
+	var key := &"weapon_fire" if is_shot else sfx_name
+	if is_shot or sfx_name in DEBOUNCE:
+		if now - int(_last_play_ms.get(key, -RETRIGGER_MS)) < RETRIGGER_MS:
+			return
+
+	# Drop excess events rather than cutting a playing waveform or building a backlog.
+	for player in _players:
+		if player.bus != bus or player.playing:
+			continue
+		_last_play_ms[key] = now
+		var gain := minf(volume_db, -8.0)
+		if is_shot:
+			gain = clampf(volume_db - 8.0, -18.0, -14.0)
+		elif sfx_name in DEBOUNCE:
+			gain = minf(volume_db, -12.0)
+		if bus == EXPLOSION:
+			gain = minf(gain, -10.0)
+			player.set_meta(&"base_db", gain)
+		player.stream = _streams[sfx_name]
+		player.pitch_scale = clampf(pitch_scale, 0.35, 1.45)
+		player.volume_db = gain
+		player.play()
+		if bus == EXPLOSION:
+			_balance_explosions()
 		return
-	var player: AudioStreamPlayer = _players[_next_player_idx]
-	_next_player_idx = (_next_player_idx + 1) % _players.size()
-	player.stream = stream
-	player.pitch_scale = clampf(pitch_scale, 0.35, 2.5)
-	player.volume_db = volume_db
-	player.play()
 
 
 func play_chain_explosion(chain_count: int) -> void:
-	var pitch: float = minf(1.0 + float(maxi(chain_count - 1, 0)) * 0.08, 2.0)
-	play_sfx(&"explode", pitch, -3.5)
-
-
-func _synth_tone(
-	duration: float,
-	freq_start: float,
-	freq_end: float,
-	amplitude: float,
-	waveform: StringName,
-	noise_mix: float
-) -> AudioStreamWAV:
-	var sample_count: int = maxi(int(duration * float(SAMPLE_RATE)), 1)
-	var data: PackedByteArray = PackedByteArray()
-	data.resize(sample_count * 2)
-	var phase: float = 0.0
-
-	for i in range(sample_count):
-		var t: float = float(i) / float(maxi(sample_count - 1, 1))
-		var freq: float = lerpf(freq_start, freq_end, t)
-		phase += TAU * freq / float(SAMPLE_RATE)
-
-		var env: float = (1.0 - t)
-		if t < 0.04:
-			env *= t / 0.04
-		env = pow(maxf(env, 0.0), 1.35)
-
-		var sample: float = 0.0
-		match waveform:
-			&"sine":
-				sample = sin(phase)
-			&"square":
-				sample = 0.7 if sin(phase) >= 0.0 else -0.7
-			&"saw":
-				var norm: float = fmod(phase / TAU, 1.0)
-				sample = (norm * 2.0 - 1.0) * 0.85
-			&"triangle":
-				var norm_t: float = fmod(phase / TAU, 1.0)
-				sample = 1.0 - 4.0 * absf(norm_t - 0.5)
-			_:
-				sample = sin(phase) * 0.5
-
-		if noise_mix > 0.0:
-			var n: float = _rng.randf_range(-1.0, 1.0)
-			sample = lerpf(sample, n, clampf(noise_mix, 0.0, 1.0))
-
-		var pcm: int = clampi(int(sample * env * amplitude * 32767.0), -32767, 32767)
-		data.encode_s16(i * 2, pcm)
-
-	var wav: AudioStreamWAV = AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = SAMPLE_RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
-
-
-func _synth_arpeggio(freqs: Array, step_duration: float, amplitude: float) -> AudioStreamWAV:
-	var step_samples: int = maxi(int(step_duration * float(SAMPLE_RATE)), 1)
-	var total_samples: int = step_samples * freqs.size() + int(0.18 * float(SAMPLE_RATE))
-	var data: PackedByteArray = PackedByteArray()
-	data.resize(total_samples * 2)
-	var phase: float = 0.0
-
-	for i in range(total_samples):
-		var step_idx: int = mini(i / step_samples, freqs.size() - 1)
-		var freq: float = float(freqs[step_idx])
-		phase += TAU * freq / float(SAMPLE_RATE)
-
-		var local_i: int = i - step_idx * step_samples
-		var local_t: float = clampf(float(local_i) / float(step_samples), 0.0, 1.0)
-		var overall_t: float = float(i) / float(maxi(total_samples - 1, 1))
-		var env: float = (1.0 - overall_t * 0.72)
-		if local_t < 0.08:
-			env *= local_t / 0.08
-		if i >= step_samples * freqs.size():
-			var tail_t: float = float(i - step_samples * freqs.size()) / float(maxi(total_samples - step_samples * freqs.size(), 1))
-			env *= (1.0 - tail_t)
-
-		var s1: float = sin(phase)
-		var s2: float = sin(phase * 2.0) * 0.35
-		var pcm: int = clampi(int((s1 + s2) * 0.72 * env * amplitude * 32767.0), -32767, 32767)
-		data.encode_s16(i * 2, pcm)
-
-	var wav: AudioStreamWAV = AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = SAMPLE_RATE
-	wav.stereo = false
-	wav.data = data
-	return wav
+	var pitch := minf(0.82 + float(maxi(chain_count - 1, 0)) * 0.055, 1.45)
+	play_sfx(&"explode", pitch, -10.0)

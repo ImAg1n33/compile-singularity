@@ -47,16 +47,20 @@ static func polar(face: CanvasItem, center: Vector2, extent: Vector2, pitch: flo
 				face.draw_line(p - tick, p + tick, SCALE)
 
 
-static func ruler(face: CanvasItem, start: Vector2, length: float, inward: Vector2, numbers := true) -> void:
+static func ruler(face: CanvasItem, start: Vector2, length: int, inward: Vector2,
+		coordinate: int, numbers := true) -> void:
 	var axis := Vector2.RIGHT if inward.x == 0 else Vector2.DOWN
 	face.draw_line(start, start + axis * length, SCALE)
-	for i in 101:
-		var p := (start + axis * (length * i / 100.0)).round()
-		var major := i % 10 == 0
-		face.draw_line(p, p + inward * (11 if major else (7 if i % 5 == 0 else 4)), SCALE)
+	var low := coordinate - (length >> 1)
+	# Integer world positions keep ticks and numbers continuous across zero.
+	for mark in range(low + posmod(-low, 10), low + length + 1, 10):
+		var p := start + axis * (mark - low)
+		var major := mark % 100 == 0
+		face.draw_line(p, p + inward * (12 if major else (8 if mark % 50 == 0 else 4)), SCALE)
 		if major and numbers:
-			var label := p + inward * 22 + Vector2(-13, 4)
-			face.draw_string(FONT, label, str(i), HORIZONTAL_ALIGNMENT_CENTER, 26, 11, Color(WHITE, 0.48))
+			var inset := 27 if axis == Vector2.DOWN else 22
+			var label := p + inward * inset + Vector2(-18, 4)
+			face.draw_string(FONT, label, str(mark), HORIZONTAL_ALIGNMENT_CENTER, 36, 11, Color(WHITE, 0.55))
 
 
 static func brackets(face: CanvasItem, size: Vector2, arm: Vector2) -> void:

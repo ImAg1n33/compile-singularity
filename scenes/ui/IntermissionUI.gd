@@ -83,6 +83,25 @@ func _disable_all_step_buttons(buttons: Array[Button]) -> void:
 			b.disabled = true
 
 
+# Keep the established weapon callsigns beside the new protocol names in the route preview.
+const WEAPON_NAMES := {
+	&"red_t2": "过载巨像",
+	&"blue_t2": "幽灵射线",
+	&"purple_t2": "瘟疫母巢",
+	&"red_blue_t2": "暗影血刃",
+	&"red_purple_t2": "爆裂重锤",
+	&"blue_purple_t2": "裂变棱镜",
+}
+
+
+func _route_name(form: EvolutionFormData) -> String:
+	if form == null:
+		return "?"
+	if WEAPON_NAMES.has(form.form_id):
+		return "%s（%s）" % [form.display_name, WEAPON_NAMES[form.form_id]]
+	return form.display_name
+
+
 func _refresh_summary() -> void:
 	var player: Node = get_tree().get_first_node_in_group(&"player")
 	var hp_txt: String = "--"
@@ -112,12 +131,12 @@ func _refresh_summary() -> void:
 		var r_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.RED)
 		var b_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.BLUE)
 		var p_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.PURPLE)
-		var label_prefix: String = "二阶去向" if GameState.current_tier == 1 else "一阶去向"
-		var line2: String = "%s：红 → %s  ｜  蓝 → %s  ｜  紫 → %s" % [
+		var label_prefix: String = "二阶（武器）" if GameState.current_tier == 1 else "一阶去向"
+		var line2: String = "%s  红→%s    蓝→%s    紫→%s" % [
 			label_prefix,
-			r_f.display_name if r_f != null else "?",
-			b_f.display_name if b_f != null else "?",
-			p_f.display_name if p_f != null else "?",
+			_route_name(r_f),
+			_route_name(b_f),
+			_route_name(p_f),
 		]
 		summary_label.text = line1 + "\n" + line2
 
@@ -296,7 +315,7 @@ func _show_patch_step(cleared_wave: int) -> void:
 			_step_consumed = true
 			_disable_all_step_buttons(buttons)
 			GameState.install_patch(patch)
-			AudioManager.play_sfx(&"pickup", 1.15, -4.0)
+			AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 			_show_port_step()
 		)
 		vbox.add_child(btn)
@@ -474,5 +493,5 @@ func _finish_intermission(port: PortNodeData) -> void:
 	var player: Node = get_tree().get_first_node_in_group(&"player")
 	if player != null and is_instance_valid(player) and player.has_method(&"lock_detonate_input"):
 		player.call(&"lock_detonate_input", 0.2)
-	AudioManager.play_sfx(&"boss_phase" if _next_wave_index >= GameState.MAX_WAVES else &"evolve", 1.05, -4.0)
+	AudioManager.play_sfx(&"boss_phase" if _next_wave_index >= GameState.MAX_WAVES else &"ui_click", 1.0, -10.0)
 	SignalBus.intermission_completed.emit(port)

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_form_data")
 form_id = &"red_t1"
-display_name = "赤红·强攻协议"
+display_name = "赤红·截断协议"
 tier = 1
 color_type = 1
 weapon_scene = ExtResource("2_weapon")

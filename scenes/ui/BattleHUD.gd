@@ -25,6 +25,9 @@ var _boss_dock: int = BOSS_DOCK_BOTTOM
 var _boss_dock_cooldown: float = 0.0
 var _focus_request_id: int = 0
 
+@onready var coordinates: Label = $Root/Coordinates
+var _last_position := Vector2i.ZERO
+
 @onready var hp_bar: ProgressBar = $Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox/HPBar
 @onready var hp_value: Label = $Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox/HPValue
 @onready var shield_label: Label = $Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox/ShieldLabel
@@ -190,6 +193,11 @@ func _process(delta: float) -> void:
 			detonate_status.add_theme_color_override("font_color", Scope.CYAN)
 
 	var player_node: Node = get_tree().get_first_node_in_group(&"player")
+	if player_node is Node2D:
+		var pos := Vector2i(player_node.global_position.round())
+		if pos != _last_position:
+			_last_position = pos
+			coordinates.text = "X  %+05d     Y  %+05d" % [pos.x, pos.y]
 	var oc_rem: float = 0.0
 	if player_node != null and is_instance_valid(player_node) and player_node.has_method(&"get_singularity_overclock_remaining"):
 		oc_rem = float(player_node.call(&"get_singularity_overclock_remaining"))
@@ -265,7 +273,7 @@ func _setup_styles() -> void:
 	var empty := StyleBoxEmpty.new()
 	for panel: PanelContainer in [detonate_panel, boss_panel, tutorial_panel, compile_banner]:
 		panel.add_theme_stylebox_override("panel", empty)
-	for branch: Control in [$Root/TopPanel, boss_panel, detonate_panel, tutorial_panel, compile_banner, patches_label, $Root/HelpLabel]:
+	for branch: Control in [$Root/TopPanel, coordinates, boss_panel, detonate_panel, tutorial_panel, compile_banner, patches_label, $Root/HelpLabel]:
 		var labels := branch.find_children("*", "Label")
 		if branch is Label:
 			labels.append(branch)
@@ -627,6 +635,7 @@ func _build_patches_text() -> String:
 
 
 func _on_retry_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	var main_node: Node = get_parent()
 	if main_node != null and main_node.has_method(&"restart_run"):
 		main_node.call(&"restart_run")
@@ -638,6 +647,7 @@ func _on_retry_pressed() -> void:
 
 
 func _on_menu_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	var main_node: Node = get_parent()
 	if main_node != null and main_node.has_method(&"return_to_main_menu"):
 		main_node.call(&"return_to_main_menu")

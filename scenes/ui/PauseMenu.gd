@@ -20,6 +20,7 @@ func _ready() -> void:
 	overlay.visible = false
 	_setup_styles()
 	resume_btn.pressed.connect(close_pause)
+	resume_btn.pressed.connect(AudioManager.play_sfx.bind(&"ui_click", 1.0, -10.0))
 	mute_btn.pressed.connect(_on_mute_pressed)
 	restart_btn.pressed.connect(_on_restart_pressed)
 	menu_btn.pressed.connect(_on_menu_pressed)
@@ -162,7 +163,7 @@ func _refresh_info() -> void:
 func _on_mute_pressed() -> void:
 	var muted: bool = AudioManager.toggle_mute()
 	if not muted:
-		AudioManager.play_sfx(&"pickup", 1.15, -5.0)
+		AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 
 
 func _on_mute_changed(muted: bool) -> void:
@@ -170,6 +171,7 @@ func _on_mute_changed(muted: bool) -> void:
 
 
 func _on_restart_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	_is_open = false
 	overlay.visible = false
 	var main_node: Node = get_parent()
@@ -183,6 +185,7 @@ func _on_restart_pressed() -> void:
 
 
 func _on_menu_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	_is_open = false
 	overlay.visible = false
 	var main_node: Node = get_parent()

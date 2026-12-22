@@ -23,13 +23,13 @@
   - 精英怪体形缩放、掉大型碎片（能量 `+5`）
 - **10 个形态（0 阶 + 3 一阶 + 6 二阶）**：
   - 0 阶：`空白核心`
-  - 一阶（阈值 `15`）：`赤红·强攻协议`（劈斩消弹）、`幽蓝·追踪协议`（宽判定瞬发穿透激光）、`剧紫·蠕虫协议`（病毒标记引爆）
-  - 二阶（阈值 `30`）：`极红·过载巨像`、`极蓝·幽灵射线`、`极紫·瘟疫母巢`、`红+蓝·暗影血刃`、`红+紫·爆裂重锤`、`蓝+紫·裂变棱镜`
+  - 一阶（阈值 `15`）：`赤红·截断协议`（劈斩消弹）、`幽蓝·穿透协议`（宽判定瞬发穿透激光）、`剧紫·注入协议`（病毒标记引爆）
+  - 二阶（阈值 `30`）：`极红·过载环路`、`极蓝·相干射线`、`极紫·递归虫群`、`红蓝·回环锯波`、`红紫·雪崩击穿`、`蓝紫·谐波分频`
 - **满阶三色过载协议 & 过载奇点**：二阶后吞噬任意颜色碎片推进过载奇点条（阈值 `35`，受 P04 补丁减免），红→`+2` 临时护盾（上限 `20`，4s 未获得后每秒衰减 `2`），蓝→减引爆 CD `0.25s` + 移速/攻速加成，紫→`1` 枚追踪病毒飞弹（`22` 伤）；攒满触发 `280px` 震波清弹与 `6s` 奇点超频。
 - **6 波单局结构 + 10 枚固件补丁 + 生态选门**：
   - Wave 1–5（时长 `35/45/50/55/60s`，同屏上限 `25/35/45/55/70`）→ 波次间先选补丁（`P01`～`P10`）再选下一波生态端口（三色配比与词条）
   - Wave 6：**核心杀毒网关 Boss**（HP `2200`，P1/P2/P3 三阶段：白金环形弹幕、3 条交叉红色扫描激光、冲锋、收缩防火墙与三色护卫小队召唤）
-- **零外部素材依赖**：全部几何图形与粒子由 `Polygon2D`/`Line2D`/`CPUParticles2D` + `hit_flash.gdshader` + `WorldEnvironment` Glow 实现，音效由 `autoload/AudioManager.gd` 在内存中程序化合成波形。
+- **零外部素材依赖**：全部几何图形与粒子由 `Polygon2D`/`Line2D`/`CPUParticles2D` + `hit_flash.gdshader` + `WorldEnvironment` Glow 实现，游戏自带程序化音效，并支持[按文件名替换 OGG / WAV](assets/audio/README.md)。
 
 ---
 
@@ -149,7 +149,7 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 
 ## 七、已知问题与限制（均如实记录，未掩盖）
 
-1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕明显弱于 Windows Forward Plus 版；中文字体缺失问题已通过内置子集化 `NotoSansSC-Subset.otf`（OFL 许可，345.8 KB）修复并在浏览器实测验证。推荐优先下载 Windows 版获取完整视觉体验，Web 版仅作快速预览。
+1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕明显弱于 Windows Forward Plus 版。内置字体 `NotoSansSC-Subset.otf`（OFL 许可，311.1 KiB）已补齐新形态名称用字，通过字形检查和桌面窗口验证。推荐优先下载 Windows 版获取完整视觉体验，Web 版仅作快速预览。
 2. **已根治的跨平台与门禁缺陷（留档备查）**：
    - Mode A `A_g3` 波末预警残留：已通过 `scenes/main/TestSpawner.gd` 3 行修复（方案 ①-b），双端 10/10 端口均 `remP=0, remE=0, cancelled_wave_end=0`。
    - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八节）。

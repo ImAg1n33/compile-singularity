@@ -71,7 +71,7 @@ func _setup_styles() -> void:
 
 
 func _on_start_pressed() -> void:
-	AudioManager.play_sfx(&"evolve", 1.1, -4.0)
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.reset_run()
@@ -81,7 +81,7 @@ func _on_start_pressed() -> void:
 func _on_mute_pressed() -> void:
 	var muted: bool = AudioManager.toggle_mute()
 	if not muted:
-		AudioManager.play_sfx(&"pickup", 1.15, -5.0)
+		AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 
 
 func _on_mute_changed(muted: bool) -> void:
