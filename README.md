@@ -9,7 +9,7 @@
 >
 > *A 2D top-down roguelite inside an 1980s analog vector oscilloscope — absorb shards to evolve and fuse in real time, or detonate matching-color chains — paired with a reproducible Godot + Docker CI verification harness.*
 
-- **当前版本**：`v1.1-settings-i18n`（80 年代低辉光模拟矢量示波器界面 + 15 轨同步动态配乐 + 统一 `SettingsOverlay` 三路音量设置 + 实时 **中文 / ENGLISH** 双语切换 + Web 输入法 `physical_keycode` 修复 + 双端 `18/18` 门禁及 `verify_settings_i18n.gd` `53/53` 通过）
+- **当前版本**：`v1.1-settings-i18n`（含功能冻结门禁收尾；变更记录与 `gdd_v1_0.md` 数值对照详见 [CHANGELOG.md](CHANGELOG.md)）
 - **引擎版本**：Godot `4.2.2.stable.official.15073afe3`（桌面默认 Forward Plus；Web 导出使用 GL Compatibility，**推荐优先下载 Windows 版体验完整 HDR 辉光，Web 版定位为快速预览**）
 - **开发方式**：**Coding Agent 负责编码，本人负责需求拆解、验收条件设计与结果审核**
 
@@ -84,9 +84,10 @@ res://
 │   ├── objects/     # DataFragment.tscn、ExplosionVFX.tscn、FriendlyWormMinion.tscn、OverloadVirusMissile.tscn
 │   └── ui/          # MainMenu.tscn、SettingsOverlay.tscn/.gd、BattleHUD.tscn、IntermissionUI.tscn、PauseMenu.tscn、MusicControl.gd、Scope.gd、ScopeGlass.gdshader、ScopeTrail.gd
 ├── assets/          # fonts/（NotoSansSC-Subset.otf + OFL）、audio/music/（15 轨 OGG）、shaders/（hit_flash.gdshader）
-├── tests/           # 18 个 Godot 自动化测试 / 实验 / 窗口截图基准脚本
+├── tests/           # 19 个 Godot 自动化测试 / 实验 / 窗口截图基准脚本
 ├── tools/           # run_tests.py、test_manifest.json、check_glyphs.py、serve_web.py 及 music/（离线配乐合成工程）
 ├── docs/            # test_baseline.md、test_design_notes.md、images/
+├── CHANGELOG.md     # v0.9 / v1.0 / v1.1 变更日志与相对 gdd_v1_0.md 的数值对照
 ├── Dockerfile       # debian:bookworm-slim + Godot 4.2.2 Linux headless 评测镜像
 ├── export_presets.cfg
 └── .github/workflows/tests.yml
@@ -123,9 +124,9 @@ docker run --rm -v "${PWD}/test_outputs/docker:/out" compile-singularity-test `
 python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-windowed
 ```
 
-### 4.2 全 18 个测试脚本一览
+### 4.2 全 19 个测试脚本一览
 
-> `tools/test_manifest.json` 注册了 **18 项门禁运行**（来自 13 个门禁脚本的路线/种子拆分）；`verify_settings_i18n.gd` 为 `v1.1` 新增独立验证脚本，直接通过 `--script` 调用（支持无头断言与窗口双分辨率英文截图）。
+> `tools/test_manifest.json` 共登记 **24 项**运行（其中 **`gate` 20 项**、实验 3 项、窗口基准 1 项），CI 每次推送自动执行全部 **20 项门禁**（含 `verify_settings_i18n.gd` 与 `verify_balance_baseline.gd`）。
 
 | 脚本 | 类别 | 覆盖内容 | 防止的“假通过”或回归 |
 | :--- | :---: | :--- | :--- |
@@ -142,7 +143,8 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 | `verify_m32_natural_full_run.gd` | gate | 从主菜单真实输入起玩的 4 条路线（hammer/purple/blue/defeat_loop） | 禁止注入能量、跳波或中途 `reset_run()`，验证完整闭环 |
 | `verify_m32_wave45_abc.gd` | gate | W4/W5 Mode A/C 分组对照、端口审计与留出种子（73/101/137） | 禁用同步引爆捷径，捕获 Mode A 尾声 `remP` 残留与审计失败 |
 | `verify_m321_w5_causal.gd` | gate | W5 锁定输入逐帧因果对照（`--hitstop=isolated`） | 同局面/同输入/同种子双分支对照，防止靠换种子掩盖解围收益 |
-| `verify_settings_i18n.gd` | standalone (`v1.1`) | 统一设置面板、6 总线音量/静音、`user://settings.cfg` 持久化与 ZH/EN 双语切换（53 项断言 + 窗口双分辨率 EN 截图） | 防止音量/静音串总线、存档失效或英文 UI 截断重叠 |
+| `verify_settings_i18n.gd` | gate | 统一设置面板、6 总线音量/静音、`user://settings.cfg` 持久化与 ZH/EN 双语切换（headless 53 项断言 + 窗口截图） | 防止音量/静音串总线、存档失效或英文 UI 截断重叠 |
+| `verify_balance_baseline.gd` | gate | 核心数值基线锁（Boss `3200 HP`、三类敌人 HP/移速/伤害、进化与过载阈值 `15/30/35`，25 项断言） | 防止意外改坏已验收的关键数值 |
 | `verify_m321_w4_detour.gd` | experiment | W4 休整窗口（40–44s）绕场 vs 折返拾取实验 | 只输出 CSV 量化回收成本与风险，不作为门禁硬判 |
 | `verify_m32_six_forms_w45_economy.gd` | experiment | 六形态 + 一阶进 W4 的 A/C 资源经济表 | 采集掉落/拾取/过期/消耗/超频数据，定位节奏失衡 |
 | `verify_p2_wave45_ab.gd` | experiment | 早期 P2-11 W4/W5 连续 vs 脉冲 18 局实验 | 历史对照实验（含旧同步引爆函数，已被 `wave45_abc` 替代） |
@@ -175,7 +177,7 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 
 ## 六、已知问题与验证状态（均如实记录，未掩盖）
 
-1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕弱于 Windows Forward Plus 版；改用低辉光矢量示波器美术后，Web 端观感更利落但仍推荐优先下载 Windows 版获取完整体验。`v1.1` 内置子集字体 `NotoSansSC-Subset.otf`（OFL 许可，**`344,328 B` / `336.3 KiB`，`916` 字形**）已通过 `check_glyphs.py --include-tests` 验证：**`745` 唯一字符（`634` CJK 汉字），`Missing chars: 0`**。
+1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕弱于 Windows Forward Plus 版；改用低辉光矢量示波器美术后，Web 端观感更利落但仍推荐优先下载 Windows 版获取完整体验。内置子集字体 `NotoSansSC-Subset.otf`（OFL 许可，**`345,472 B` / `337.4 KB`，`919` 字形**）已通过 `check_glyphs.py --include-tests` 验证：**`748` 唯一字符（`637` CJK 汉字），`Missing chars: 0`**。
 2. **已根治的跨平台与门禁缺陷（留档备查）**：
    - Mode A `A_g3` 波末预警残留：已通过 `scenes/main/TestSpawner.gd` 3 行修复（方案 ①-b），双端 10/10 端口均 `remP=0, remE=0, cancelled_wave_end=0`。
    - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八、九节）。
