@@ -1,8 +1,10 @@
 # 代号：编译奇点（Codename: Compile Singularity）
 
+[![Tests](https://github.com/ImAg1n33/compile-singularity/actions/workflows/tests.yml/badge.svg)](https://github.com/ImAg1n33/compile-singularity/actions/workflows/tests.yml)
+
 > 一款基于 **Godot 4.2.2（GDScript）** 开发的 2D 俯视角波次生存肉鸽游戏，并配套了一套面向 **Coding Agent / 游戏引擎评测** 的可复现自动化验证流水线（Python 标准库批量运行器 + 防假通过判定 + Docker Linux 跨平台对比 + 窗口截图与 A-B-B-A 性能基准）。
 
-- **版本状态**：以 `v0.9-m3-baseline` 为玩法基线。示波器分支已接入「柔核霓虹」动态配乐。主菜单和暂停页都能单独开关 BGM，拖动刻度或用方向键调整音量。
+- **版本状态**：`v1.0-oscilloscope`（80 年代低辉光模拟矢量示波器全套界面重构 + 15 轨「柔核霓虹」同步动态配乐 + 独立 SFX/BGM 模拟滤波混音 + Boss/紫怪平衡收口 + 双端 `18/18` 自动化门禁通过）。
 - **引擎版本**：Godot `4.2.2.stable.official.15073afe3`（桌面默认 Forward Plus；Web 导出使用 GL Compatibility，**推荐优先下载 Windows 版体验完整 HDR 辉光，Web 版定位为快速预览**）
 - **开发方式**：**Coding Agent 负责编码，本人负责需求拆解、验收条件设计与结果审核**
 
@@ -19,7 +21,7 @@
 - **3 种常规敌人 + 精英修饰**：
   - `红·防火墙`（Brute）：HP `35`、移速 `135`、接触伤 `12`（蓄力预警冲锋）
   - `蓝·追踪探针`（Tracer）：HP `18`、移速 `175`、弹幕伤 `10`
-  - `紫·自爆蠕虫`（Worm）：HP `14`、移速 `215`、自爆伤 `15`
+  - `紫·自爆蠕虫`（Worm）：HP `22`、移速 `270`、自爆伤 `15`（`95px` 触发与判定半径、`0.45s` 带惯性减速前滑 + 扩散警戒圈与节流嘀声）
   - 精英怪体形缩放、掉大型碎片（能量 `+5`）
 - **10 个形态（0 阶 + 3 一阶 + 6 二阶）**：
   - 0 阶：`空白核心`
@@ -28,8 +30,8 @@
 - **满阶三色过载协议 & 过载奇点**：二阶后吞噬任意颜色碎片推进过载奇点条（阈值 `35`，受 P04 补丁减免），红→`+2` 临时护盾（上限 `20`，4s 未获得后每秒衰减 `2`），蓝→减引爆 CD `0.25s` + 移速/攻速加成，紫→`1` 枚追踪病毒飞弹（`22` 伤）；攒满触发 `280px` 震波清弹与 `6s` 奇点超频。
 - **6 波单局结构 + 10 枚固件补丁 + 生态选门**：
   - Wave 1–5（时长 `35/45/50/55/60s`，同屏上限 `25/35/45/55/70`）→ 波次间先选补丁（`P01`～`P10`）再选下一波生态端口（三色配比与词条）
-  - Wave 6：**核心杀毒网关 Boss**（HP `2200`，P1/P2/P3 三阶段：白金环形弹幕、3 条交叉红色扫描激光、冲锋、收缩防火墙与三色护卫小队召唤）
-- **视听**：游戏自带程序化音效，支持[按文件名替换 OGG / WAV](assets/audio/README.md)。[动态配乐](tools/music/README.md)从合成器工程直接导出为 Ogg Vorbis，跟随刷怪、Boss 阶段、整备步骤和奇点超频切换声部。
+  - Wave 6：**核心杀毒网关 Boss**（HP `3200`，P1/P2/P3 三阶段：`220/225 px/s` 高反差警示弹幕、双轨交叉红色扫描激光、冲锋、收缩防火墙；每损失 `10%` HP 向 `200~290px` 外剥落 `3` 颗三色碎片，切入 P2/P3 额外掉落 `1` 颗大碎片 `+5` 并释放警示弹幕环，同时定期召唤三色护卫小队）
+- **视听**：80 年代低辉光模拟矢量示波器全套界面（主菜单、战斗 HUD、整备选卡、暂停页、胜利锁相 / 失败坍缩结算页 + `ScopeGlass.gdshader` 玻璃暗角与细粒）；三色碎片保留独立几何轮廓（八边块/尖菱形/六边形）。自带程序化模拟滤波音效（`音效` 开关仅静音 `SFX_*` 三总线，与 `BGM` 独立解耦，支持[按文件名替换 OGG / WAV](assets/audio/README.md)），并接入 15 轨 Ogg Vorbis 同步[「柔核霓虹」动态配乐](tools/music/README.md)。
 
 ---
 
@@ -44,9 +46,9 @@
 
 ---
 
-## 三、实机截图（Windows Forward+ · `1280×720`）
+## 三、实机截图（模拟矢量示波器 · `1280×720`）
 
-| 主菜单与核心机制简图 | 70 敌 + 100 碎片高压场景（含连锁预览） | Wave 6 Boss P2 交叉扫描激光预警 |
+| 主菜单与三通道极坐标波形图 | 70 敌 + 100 碎片高压场景（三色异形与连爆预览） | Wave 6 Boss P2 交叉双轨激光与剥落碎片 |
 | :---: | :---: | :---: |
 | ![主菜单](docs/images/mainmenu.png) | ![高压场景](docs/images/combat_pressure.png) | ![Boss P2](docs/images/boss_p2.png) |
 
@@ -56,17 +58,18 @@
 
 ```text
 res://
-├── autoload/        # SignalBus.gd、GameState.gd、AudioManager.gd、MusicDirector.gd
+├── autoload/        # Autoload：SignalBus.gd、GameState.gd、AudioManager.gd（其子节点挂载 MusicDirector.gd 与合成器 InstrumentSounds.gd）
+├── default_bus_layout.tres  # Master / SFX_Weapon / SFX_Explosion / SFX_UI / BGM 五总线布局
 ├── resources/       # EnemyData / EvolutionFormData / PatchData / PortNodeData 及对应 .tres 配置
 ├── scenes/
-│   ├── main/        # Main.tscn、ArenaBackground.gd、ScreenShakeCamera.gd、TestSpawner.gd
-│   ├── player/      # Player.tscn 及 weapons/（全形态武器子场景与弹道）
+│   ├── main/        # Main.tscn、ArenaBackground.gd、ScopeFace.gd、GroundEchoes.gd、ScreenShakeCamera.gd、TestSpawner.gd
+│   ├── player/      # Player.tscn、BeamTrace.gd 及 weapons/（全形态武器子场景与弹道）
 │   ├── enemies/     # BaseEnemy.tscn、Boss.tscn、BossLaserHazard.tscn、EnemyBullet.tscn
 │   ├── objects/     # DataFragment.tscn、ExplosionVFX.tscn、FriendlyWormMinion.tscn、OverloadVirusMissile.tscn
-│   └── ui/          # MainMenu.tscn、BattleHUD.tscn、IntermissionUI.tscn、PauseMenu.tscn
-├── assets/shaders/  # hit_flash.gdshader（受击闪白着色器）
+│   └── ui/          # MainMenu.tscn、BattleHUD.tscn、IntermissionUI.tscn、PauseMenu.tscn、MusicControl.gd、Scope.gd、ScopeGlass.gdshader、ScopeTrail.gd
+├── assets/          # fonts/（NotoSansSC-Subset.otf + OFL）、audio/music/（15 轨 OGG）、shaders/（hit_flash.gdshader）
 ├── tests/           # 17 个 Godot 自动化测试/实验/截图基准脚本
-├── tools/           # run_tests.py（批量运行器）、test_manifest.json、check_glyphs.py（字形覆盖校验）、serve_web.py（COOP/COEP 服务）
+├── tools/           # run_tests.py、test_manifest.json、check_glyphs.py、serve_web.py 及 music/（离线配乐合成工程）
 ├── docs/            # test_baseline.md、test_design_notes.md、images/
 ├── Dockerfile       # debian:bookworm-slim + Godot 4.2.2 Linux headless 评测镜像
 ├── export_presets.cfg
@@ -149,10 +152,10 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 
 ## 七、已知问题与限制（均如实记录，未掩盖）
 
-1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕明显弱于 Windows Forward Plus 版。内置字体 `NotoSansSC-Subset.otf`（OFL 许可，311.1 KiB）已补齐新形态名称用字，通过字形检查和桌面窗口验证。推荐优先下载 Windows 版获取完整视觉体验，Web 版仅作快速预览。
+1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕弱于 Windows Forward Plus 版；v1.0 改用低辉光矢量示波器美术后，Web 端观感更利落但仍推荐优先下载 Windows 版获取完整体验。内置子集字体 `NotoSansSC-Subset.otf`（OFL 许可，`342,252 B` / `334.2 KiB`，`910` 字形）已通过 `check_glyphs.py --include-tests` 全字符 `0` 缺字验证。
 2. **已根治的跨平台与门禁缺陷（留档备查）**：
    - Mode A `A_g3` 波末预警残留：已通过 `scenes/main/TestSpawner.gd` 3 行修复（方案 ①-b），双端 10/10 端口均 `remP=0, remE=0, cancelled_wave_end=0`。
-   - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八节）。
+   - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八、九节）。
 3. **3 个门禁脚本未输出字面量 `[PASS]`**：`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal` 使用结构化完成行（`--strict-pass-tag` 会将其判定为 `EMPTY`）。
-4. **`purple_t2` Boss 专项胜率偏低**：`verify_six_forms_boss.gd --runs=5 --seed=17` 中其余 5 形态均 `5/5`，`purple_t2` 为 `2/5`（机制断言 `38/38` 通过）。
-5. **Headless 退出 warning & 轻微 UI 重叠**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；Boss 位于屏幕极高位置时，顶部居中波次文字会与其光环轻微重叠；GitHub Actions CI 工作流尚未在云端线上实测。
+4. **Boss 加强后专项夹具胜率分布变化**：在 `v1.0` `3200 HP` Boss + 紫怪强化基线下，3 条自然通关路线（含补丁、走位与吃碎片）全部满血稳定通关；但在零补丁、纯绕圈不躲弹、不吃碎片的 `verify_six_forms_boss.gd` 专项夹具中（机制断言 `38/38 PASS`），胜率合计为 `20/30`（`red_t2`/`blue_t2`/`red_blue_t2` 为 `5/5`，`red_purple_t2` 为 `4/5`，`purple_t2` 为 `1/5`，`blue_purple_t2` 为 `0/5`）。
+5. **Headless 退出 warning & CI 状态**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；此前 Boss 位于屏幕极高位置时与顶部居中波次文字的重叠问题已在示波器 HUD 重构中消除；GitHub Actions 云端 Linux CI 已实测通过（两遍冷导入 + 18/18 门禁测试通过）。
