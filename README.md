@@ -1,16 +1,48 @@
-# 代号：编译奇点（Codename: Compile Singularity）
+# 代号：编译奇点 / Codename: Compile Singularity
 
 [![Tests](https://github.com/ImAg1n33/compile-singularity/actions/workflows/tests.yml/badge.svg)](https://github.com/ImAg1n33/compile-singularity/actions/workflows/tests.yml)
+![Godot 4.2.2](https://img.shields.io/badge/Godot-4.2.2.stable-478CBF?logo=godotengine&logoColor=white)
+![Release](https://img.shields.io/badge/release-v1.1--settings--i18n-00E5FF)
+![Languages](https://img.shields.io/badge/languages-%E4%B8%AD%E6%96%87%20%7C%20EN-F0F6FF)
 
-> 一款基于 **Godot 4.2.2（GDScript）** 开发的 2D 俯视角波次生存肉鸽游戏，并配套了一套面向 **Coding Agent / 游戏引擎评测** 的可复现自动化验证流水线（Python 标准库批量运行器 + 防假通过判定 + Docker Linux 跨平台对比 + 窗口截图与 A-B-B-A 性能基准）。
+> 一款基于 **Godot 4.2.2（GDScript）** 开发的 80 年代模拟矢量示波器 2D 俯视角肉鸽游戏，并配套了一套面向 **Coding Agent / 游戏引擎评测** 的可复现自动化验证流水线（Python 标准库批量运行器 + 防假通过判定 + Docker Linux 跨平台对比 + 窗口截图与 A-B-B-A 性能基准）。
+>
+> *A 2D top-down roguelite inside an 1980s analog vector oscilloscope — absorb shards to evolve and fuse in real time, or detonate matching-color chains — paired with a reproducible Godot + Docker CI verification harness.*
 
-- **版本状态**：`v1.0-oscilloscope`（80 年代低辉光模拟矢量示波器全套界面重构 + 15 轨「柔核霓虹」同步动态配乐 + 独立 SFX/BGM 模拟滤波混音 + Boss/紫怪平衡收口 + 双端 `18/18` 自动化门禁通过）。
+- **当前版本**：`v1.1-settings-i18n`（80 年代低辉光模拟矢量示波器界面 + 15 轨同步动态配乐 + 统一 `SettingsOverlay` 三路音量设置 + 实时 **中文 / ENGLISH** 双语切换 + Web 输入法 `physical_keycode` 修复 + 双端 `18/18` 门禁及 `verify_settings_i18n.gd` `53/53` 通过）
 - **引擎版本**：Godot `4.2.2.stable.official.15073afe3`（桌面默认 Forward Plus；Web 导出使用 GL Compatibility，**推荐优先下载 Windows 版体验完整 HDR 辉光，Web 版定位为快速预览**）
 - **开发方式**：**Coding Agent 负责编码，本人负责需求拆解、验收条件设计与结果审核**
 
 ---
 
-## 一、玩法概述（以代码实际实现为准）
+## 实机截图（`v1.1` 双语 · `1280×720`）
+
+| `v1.1` 主菜单与三通道极坐标图（中文） | `v1.1` 统一设置面板与实时中英切换（English） |
+| :---: | :---: |
+| ![主菜单](docs/images/mainmenu.png) | ![英文设置面板](docs/images/settings_en.png) |
+| **Wave 5 高压混战与 100 碎片连爆预览（English）** | **Wave 6 核心杀毒网关 Boss P2 交叉激光与过载护盾（中文）** |
+| ![高压混战](docs/images/combat_pressure.png) | ![Boss P2](docs/images/boss_p2.png) |
+
+---
+
+## 一、快速上手与操作说明
+
+### 本地运行 / 预览
+- **Godot 编辑器**：使用 Godot `4.2.2.stable` 打开工程目录，按 **`F5`** 直接运行（主场景为 `res://scenes/ui/MainMenu.tscn`）。
+- **Web 导出本地测试（带 COOP/COEP 头）**：导出 Web 包到 `build/web/` 后，运行 `python tools/serve_web.py` 在本地浏览器测试 SharedArrayBuffer 与 WebAudio。
+
+### 操作说明 / Controls
+
+| 按键 | 功能 |
+| :--- | :--- |
+| `WASD` / 方向键 | 全向零惯性移动（武器全程自动索敌，无需手动瞄准；`InputMap` 绑定 `physical_keycode`，兼容 Web 中文输入法） |
+| `空格` / `鼠标右键` | 对 `320px` 内最近碎片触发同色连锁引爆 |
+| `Esc` | 暂停 / 打开 **设置（Master / BGM / SFX 三路音量与静音 + 实时中文 / ENGLISH 切换）** |
+| `F1` | 快速重开本局 |
+
+---
+
+## 二、玩法概述（以代码实际实现为准）
 
 玩家操控纯 2D 零惯性移动的赛博病毒核心（基础 `HP=100`，移速 `260 px/s`，受击无敌帧 `0.6s`，**全自动最近目标索敌射击**），击杀红/蓝/紫三色敌人掉落对应颜色的**数据碎片**：
 
@@ -31,44 +63,28 @@
 - **6 波单局结构 + 10 枚固件补丁 + 生态选门**：
   - Wave 1–5（时长 `35/45/50/55/60s`，同屏上限 `25/35/45/55/70`）→ 波次间先选补丁（`P01`～`P10`）再选下一波生态端口（三色配比与词条）
   - Wave 6：**核心杀毒网关 Boss**（HP `3200`，P1/P2/P3 三阶段：`220/225 px/s` 高反差警示弹幕、双轨交叉红色扫描激光、冲锋、收缩防火墙；每损失 `10%` HP 向 `200~290px` 外剥落 `3` 颗三色碎片，切入 P2/P3 额外掉落 `1` 颗大碎片 `+5` 并释放警示弹幕环，同时定期召唤三色护卫小队）
-- **视听**：80 年代低辉光模拟矢量示波器全套界面（主菜单、战斗 HUD、整备选卡、暂停页、胜利锁相 / 失败坍缩结算页 + `ScopeGlass.gdshader` 玻璃暗角与细粒）；三色碎片保留独立几何轮廓（八边块/尖菱形/六边形）。自带程序化模拟滤波音效（`音效` 开关仅静音 `SFX_*` 三总线，与 `BGM` 独立解耦，支持[按文件名替换 OGG / WAV](assets/audio/README.md)），并接入 15 轨 Ogg Vorbis 同步[「柔核霓虹」动态配乐](tools/music/README.md)。
+- **视听、设置与双语本地化（`v1.1`）**：
+  - 80 年代低辉光模拟矢量示波器全套界面（主菜单、战斗 HUD、整备选卡、暂停页、统一 `SettingsOverlay`、胜利锁相 / 失败坍缩结算页 + `ScopeGlass.gdshader` 玻璃暗角与细粒）；三色碎片保留独立几何轮廓（八边块/尖菱形/六边形）。
+  - 6 总线模拟滤波混音（`Master / SFX / SFX_Weapon / SFX_Explosion / SFX_UI / BGM`），统一设置面板提供三路 20 格步进音量条与独立静音开关，持久化至 `user://settings.cfg`；自带程序化音效（支持[按文件名替换 OGG / WAV](assets/audio/README.md)）与 15 轨 Ogg Vorbis 同步[「柔核霓虹」动态配乐](tools/music/README.md)。
+  - 内置纯 GDScript 词典 `Locale.gd`，覆盖全部界面、10 形态、10 补丁、8 生态端口与 Boss 提示，支持局内即时切换 **中文 / ENGLISH**（无头环境固定默认 `zh` 保证 CI 确定性）。
 
 ---
 
-## 二、操作说明
-
-| 按键 | 功能 |
-| :--- | :--- |
-| `WASD` / 方向键 | 全向零惯性移动（武器全程自动索敌，无需手动瞄准） |
-| `空格` / `鼠标右键` | 对 `320px` 内最近碎片触发同色连锁引爆 |
-| `Esc` | 暂停 / 查看当前形态、护盾与已装补丁 |
-| `F1` | 快速重开本局 |
-
----
-
-## 三、实机截图（模拟矢量示波器 · `1280×720`）
-
-| 主菜单与三通道极坐标波形图 | 70 敌 + 100 碎片高压场景（三色异形与连爆预览） | Wave 6 Boss P2 交叉双轨激光与剥落碎片 |
-| :---: | :---: | :---: |
-| ![主菜单](docs/images/mainmenu.png) | ![高压场景](docs/images/combat_pressure.png) | ![Boss P2](docs/images/boss_p2.png) |
-
----
-
-## 四、工程结构简介
+## 三、工程结构简介
 
 ```text
 res://
-├── autoload/        # Autoload：SignalBus.gd、GameState.gd、AudioManager.gd（其子节点挂载 MusicDirector.gd 与合成器 InstrumentSounds.gd）
-├── default_bus_layout.tres  # Master / SFX_Weapon / SFX_Explosion / SFX_UI / BGM 五总线布局
+├── autoload/        # 5 个 Autoload：SignalBus.gd、SettingsManager.gd、Locale.gd、GameState.gd、AudioManager.gd（子节点挂载 MusicDirector.gd 与 InstrumentSounds.gd）
+├── default_bus_layout.tres  # Master / SFX / SFX_Weapon / SFX_Explosion / SFX_UI / BGM 六总线布局
 ├── resources/       # EnemyData / EvolutionFormData / PatchData / PortNodeData 及对应 .tres 配置
 ├── scenes/
 │   ├── main/        # Main.tscn、ArenaBackground.gd、ScopeFace.gd、GroundEchoes.gd、ScreenShakeCamera.gd、TestSpawner.gd
 │   ├── player/      # Player.tscn、BeamTrace.gd 及 weapons/（全形态武器子场景与弹道）
 │   ├── enemies/     # BaseEnemy.tscn、Boss.tscn、BossLaserHazard.tscn、EnemyBullet.tscn
 │   ├── objects/     # DataFragment.tscn、ExplosionVFX.tscn、FriendlyWormMinion.tscn、OverloadVirusMissile.tscn
-│   └── ui/          # MainMenu.tscn、BattleHUD.tscn、IntermissionUI.tscn、PauseMenu.tscn、MusicControl.gd、Scope.gd、ScopeGlass.gdshader、ScopeTrail.gd
+│   └── ui/          # MainMenu.tscn、SettingsOverlay.tscn/.gd、BattleHUD.tscn、IntermissionUI.tscn、PauseMenu.tscn、MusicControl.gd、Scope.gd、ScopeGlass.gdshader、ScopeTrail.gd
 ├── assets/          # fonts/（NotoSansSC-Subset.otf + OFL）、audio/music/（15 轨 OGG）、shaders/（hit_flash.gdshader）
-├── tests/           # 17 个 Godot 自动化测试/实验/截图基准脚本
+├── tests/           # 18 个 Godot 自动化测试 / 实验 / 窗口截图基准脚本
 ├── tools/           # run_tests.py、test_manifest.json、check_glyphs.py、serve_web.py 及 music/（离线配乐合成工程）
 ├── docs/            # test_baseline.md、test_design_notes.md、images/
 ├── Dockerfile       # debian:bookworm-slim + Godot 4.2.2 Linux headless 评测镜像
@@ -78,15 +94,19 @@ res://
 
 ---
 
-## 五、自动化验证设计（核心工程亮点）
+## 四、自动化验证设计（核心工程亮点）
 
-### 5.1 一键运行方式
+### 4.1 一键运行方式
 
 ```powershell
 # 本机运行（Windows，需替换为本机 Godot 4.2.2 控制台版与 Python 3 路径）
 python tools/run_tests.py `
   --godot D:\godot\Godot_v4.2.2-stable_win64_console.exe `
   --import-first --category gate --jobs 4 --out test_outputs/win_gate
+
+# 单独运行 v1.1 设置面板与中英双语验证脚本（无头 53 项断言）
+D:\godot\Godot_v4.2.2-stable_win64_console.exe --headless --fixed-fps 60 `
+  --path . --script res://tests/verify_settings_i18n.gd
 
 # 确定性重复检测（同一种子跑 2 遍，输出或退出码不一致判为 NONDETERMINISTIC）
 python tools/run_tests.py --godot <GODOT_BIN> --filter verify_m321_chain_accounting --repeat 2
@@ -103,7 +123,9 @@ docker run --rm -v "${PWD}/test_outputs/docker:/out" compile-singularity-test `
 python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-windowed
 ```
 
-### 5.2 全 17 个测试脚本一览
+### 4.2 全 18 个测试脚本一览
+
+> `tools/test_manifest.json` 注册了 **18 项门禁运行**（来自 13 个门禁脚本的路线/种子拆分）；`verify_settings_i18n.gd` 为 `v1.1` 新增独立验证脚本，直接通过 `--script` 调用（支持无头断言与窗口双分辨率英文截图）。
 
 | 脚本 | 类别 | 覆盖内容 | 防止的“假通过”或回归 |
 | :--- | :---: | :--- | :--- |
@@ -120,12 +142,13 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 | `verify_m32_natural_full_run.gd` | gate | 从主菜单真实输入起玩的 4 条路线（hammer/purple/blue/defeat_loop） | 禁止注入能量、跳波或中途 `reset_run()`，验证完整闭环 |
 | `verify_m32_wave45_abc.gd` | gate | W4/W5 Mode A/C 分组对照、端口审计与留出种子（73/101/137） | 禁用同步引爆捷径，捕获 Mode A 尾声 `remP` 残留与审计失败 |
 | `verify_m321_w5_causal.gd` | gate | W5 锁定输入逐帧因果对照（`--hitstop=isolated`） | 同局面/同输入/同种子双分支对照，防止靠换种子掩盖解围收益 |
+| `verify_settings_i18n.gd` | standalone (`v1.1`) | 统一设置面板、6 总线音量/静音、`user://settings.cfg` 持久化与 ZH/EN 双语切换（53 项断言 + 窗口双分辨率 EN 截图） | 防止音量/静音串总线、存档失效或英文 UI 截断重叠 |
 | `verify_m321_w4_detour.gd` | experiment | W4 休整窗口（40–44s）绕场 vs 折返拾取实验 | 只输出 CSV 量化回收成本与风险，不作为门禁硬判 |
 | `verify_m32_six_forms_w45_economy.gd` | experiment | 六形态 + 一阶进 W4 的 A/C 资源经济表 | 采集掉落/拾取/过期/消耗/超频数据，定位节奏失衡 |
 | `verify_p2_wave45_ab.gd` | experiment | 早期 P2-11 W4/W5 连续 vs 脉冲 18 局实验 | 历史对照实验（含旧同步引爆函数，已被 `wave45_abc` 替代） |
 | `verify_visual_and_perf.gd` | windowed | 1280×720 / 1920×1080 截图与 70 敌 + 100 碎片 A-B-B-A 基准 | headless 下显式 `quit(2)` 拒绝，防止假截图/假帧率 |
 
-### 5.3 “防糊弄测试”设计（精确代码位置）
+### 4.3 “防糊弄测试”设计（精确代码位置）
 
 1. **自然通关与专项夹具严格隔离**：
    - `tests/verify_six_forms_boss.gd:3-5` 显式标记 `[SPECIALIST_FIXTURE]`，声明其直接配置二阶形态打 Boss、**不可作为自然通关证明**。
@@ -144,18 +167,21 @@ python tools/run_tests.py --godot <GODOT_BIN> --category windowed --allow-window
 
 ---
 
-## 六、开发方式说明
+## 五、开发方式说明
 
 本项目采用 **“人机协作评测驱动开发”**：**Coding Agent 负责编码，本人负责需求拆解、验收条件设计与结果审核**（包括里程碑拆分、P0/P1/P2 分级判据、反假通过测试设计、实机试玩复核与跨平台基线审查）。
 
 ---
 
-## 七、已知问题与限制（均如实记录，未掩盖）
+## 六、已知问题与验证状态（均如实记录，未掩盖）
 
-1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕弱于 Windows Forward Plus 版；v1.0 改用低辉光矢量示波器美术后，Web 端观感更利落但仍推荐优先下载 Windows 版获取完整体验。内置子集字体 `NotoSansSC-Subset.otf`（OFL 许可，`342,252 B` / `334.2 KiB`，`910` 字形）已通过 `check_glyphs.py --include-tests` 全字符 `0` 缺字验证。
+1. **Web 版辉光（Glow/Bloom）偏弱**：受 Godot 4.2 Compatibility 渲染器限制，Web 版泛光光晕弱于 Windows Forward Plus 版；改用低辉光矢量示波器美术后，Web 端观感更利落但仍推荐优先下载 Windows 版获取完整体验。`v1.1` 内置子集字体 `NotoSansSC-Subset.otf`（OFL 许可，**`344,328 B` / `336.3 KiB`，`916` 字形**）已通过 `check_glyphs.py --include-tests` 验证：**`745` 唯一字符（`634` CJK 汉字），`Missing chars: 0`**。
 2. **已根治的跨平台与门禁缺陷（留档备查）**：
    - Mode A `A_g3` 波末预警残留：已通过 `scenes/main/TestSpawner.gd` 3 行修复（方案 ①-b），双端 10/10 端口均 `remP=0, remE=0, cancelled_wave_end=0`。
    - `hammer` 长局跨平台分叉（`f=3001`）：原因为 `scenes/main/Main.gd` 曾用墙钟 `Time.get_ticks_usec()` 恢复 `0.25×` 慢动作；改为确定性无缩放步长计时后已移除 `hammer` 的 `linux expected_fail` 特例（`run_tests.py` 通用 `XFAIL`/`XPASS` 机制仍完整保留），Windows 与 Docker Linux 均稳定 **`18/18 PASS`（退出码 `0`）**（详见 [test_baseline.md](docs/test_baseline.md) 第八、九节）。
 3. **3 个门禁脚本未输出字面量 `[PASS]`**：`verify_m32_natural_full_run`、`verify_m32_wave45_abc`、`verify_m321_w5_causal` 使用结构化完成行（`--strict-pass-tag` 会将其判定为 `EMPTY`）。
-4. **Boss 加强后专项夹具胜率分布变化**：在 `v1.0` `3200 HP` Boss + 紫怪强化基线下，3 条自然通关路线（含补丁、走位与吃碎片）全部满血稳定通关；但在零补丁、纯绕圈不躲弹、不吃碎片的 `verify_six_forms_boss.gd` 专项夹具中（机制断言 `38/38 PASS`），胜率合计为 `20/30`（`red_t2`/`blue_t2`/`red_blue_t2` 为 `5/5`，`red_purple_t2` 为 `4/5`，`purple_t2` 为 `1/5`，`blue_purple_t2` 为 `0/5`）。
-5. **Headless 退出 warning & CI 状态**：多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning；此前 Boss 位于屏幕极高位置时与顶部居中波次文字的重叠问题已在示波器 HUD 重构中消除；GitHub Actions 云端 Linux CI 已实测通过（两遍冷导入 + 18/18 门禁测试通过）。
+4. **Boss 加强后专项夹具胜率分布变化**：在 `3200 HP` Boss + 紫怪强化基线下，3 条自然通关路线（含补丁、走位与吃碎片）全部满血稳定通关；但在零补丁、纯绕圈不躲弹、不吃碎片的 `verify_six_forms_boss.gd` 专项夹具中（机制断言 `38/38 PASS`），胜率合计为 `20/30`（`red_t2`/`blue_t2`/`red_blue_t2` 为 `5/5`，`red_purple_t2` 为 `4/5`，`purple_t2` 为 `1/5`，`blue_purple_t2` 为 `0/5`）。
+5. **跨平台验证状态 & CI**：
+   - **Windows 本机**：`18/18 PASS`（`run_tests.py --category gate`）、`verify_settings_i18n.gd` `53/53 PASS`（含 1280×720 / 1920×1080 英文窗口截图校验）、`verify_m32_p1_hud.gd` `80/80 PASS`。
+   - **Docker Linux 冷启动**：两遍导入 `77 → 0`，`18/18 PASS`，`verify_settings_i18n.gd` `53/53 PASS`。
+   - **GitHub Actions 云端 Linux CI**：已实测全绿通过（两遍冷导入 + 18/18 门禁测试通过）；多数 headless 脚本退出时带 1 条 Dummy 音频驱动 `ObjectDB instances leaked at exit` warning。
