@@ -1,6 +1,8 @@
 class_name PortNodeData
 extends Resource
 
+@export var port_id: StringName = &"balanced"
+@export var target_wave: int = 1
 @export var port_name: String = "均衡端口"
 @export var red_ratio: float = 0.34
 @export var blue_ratio: float = 0.33

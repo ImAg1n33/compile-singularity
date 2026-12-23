@@ -7,14 +7,16 @@ var _focus_request_id: int = 0
 
 @onready var overlay: ColorRect = $Overlay
 @onready var panel: PanelContainer = $Overlay/Center/Panel
+@onready var title_label: Label = $Overlay/Center/Panel/VBox/Title
 @onready var form_label: Label = $Overlay/Center/Panel/VBox/FormLabel
 @onready var form_desc_label: Label = $Overlay/Center/Panel/VBox/FormDescLabel
 @onready var state_label: Label = $Overlay/Center/Panel/VBox/StateLabel
 @onready var patches_label: Label = $Overlay/Center/Panel/VBox/PatchesLabel
 @onready var resume_btn: Button = $Overlay/Center/Panel/VBox/ButtonsRow/ResumeBtn
-@onready var mute_btn: Button = $Overlay/Center/Panel/VBox/ButtonsRow/MuteBtn
+@onready var settings_btn: Button = $Overlay/Center/Panel/VBox/ButtonsRow/SettingsBtn
 @onready var restart_btn: Button = $Overlay/Center/Panel/VBox/ButtonsRow/RestartBtn
 @onready var menu_btn: Button = $Overlay/Center/Panel/VBox/ButtonsRow/MenuBtn
+@onready var settings_overlay: CanvasLayer = $SettingsOverlay
 
 
 func _ready() -> void:
@@ -23,17 +25,18 @@ func _ready() -> void:
 	_setup_styles()
 	resume_btn.pressed.connect(close_pause)
 	resume_btn.pressed.connect(AudioManager.play_sfx.bind(&"ui_click", 1.0, -10.0))
-	mute_btn.pressed.connect(_on_mute_pressed)
+	settings_btn.pressed.connect(_on_settings_pressed)
 	restart_btn.pressed.connect(_on_restart_pressed)
 	menu_btn.pressed.connect(_on_menu_pressed)
-	AudioManager.mute_changed.connect(_on_mute_changed)
-	_on_mute_changed(AudioManager.is_muted)
+	settings_overlay.closed.connect(_on_settings_closed)
+	SettingsManager.language_changed.connect(_on_language_changed)
+	_refresh_locale()
 
 
 func _exit_tree() -> void:
 	_focus_request_id += 1
-	if AudioManager.mute_changed.is_connected(_on_mute_changed):
-		AudioManager.mute_changed.disconnect(_on_mute_changed)
+	if SettingsManager.language_changed.is_connected(_on_language_changed):
+		SettingsManager.language_changed.disconnect(_on_language_changed)
 
 
 func _request_focus(btn: Button) -> void:
@@ -55,6 +58,14 @@ func _apply_focus_if_current(req_id: int, btn: Button) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if bool(settings_overlay.call(&"is_open")):
+		if event.is_action_pressed("pause_game") or event.is_action_pressed("ui_cancel"):
+			AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
+			settings_overlay.call(&"close_settings")
+			var vp_s: Viewport = get_viewport()
+			if vp_s != null:
+				vp_s.set_input_as_handled()
+		return
 	if event.is_action_pressed("debug_restart"):
 		if _is_open:
 			var vp_r: Viewport = get_viewport()
@@ -96,7 +107,7 @@ func _setup_styles() -> void:
 	normal.border_width_bottom = 1
 	var active: StyleBoxFlat = StyleBoxFlat.new()
 	active.bg_color = Scope.WHITE
-	for btn: Button in [resume_btn, mute_btn, restart_btn, menu_btn]:
+	for btn: Button in [resume_btn, settings_btn, restart_btn, menu_btn]:
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.add_theme_stylebox_override("normal", normal)
 		btn.add_theme_color_override("font_color", Scope.WHITE)
@@ -114,27 +125,42 @@ func open_pause() -> void:
 	if _is_open:
 		return
 	_is_open = true
-	_refresh_info()
+	_refresh_locale()
 	overlay.visible = true
 	get_tree().paused = true
 	_request_focus(resume_btn)
 
 
 func close_pause() -> void:
+	if bool(settings_overlay.call(&"is_open")):
+		settings_overlay.call(&"close_settings")
 	_focus_request_id += 1
 	_is_open = false
 	overlay.visible = false
 	get_tree().paused = false
 
 
+func _on_language_changed(_locale: String) -> void:
+	_refresh_locale()
+
+
+func _refresh_locale() -> void:
+	title_label.text = Locale.t(&"pause_title")
+	resume_btn.text = Locale.t(&"pause_resume")
+	settings_btn.text = Locale.t(&"pause_settings")
+	restart_btn.text = Locale.t(&"pause_restart")
+	menu_btn.text = Locale.t(&"pause_menu")
+	_refresh_info()
+
+
 func _refresh_info() -> void:
 	var form: EvolutionFormData = GameState.current_form
 	if form != null:
-		form_label.text = "当前形态：[%d阶] %s" % [form.tier, form.display_name]
+		form_label.text = Locale.t(&"pause_form_prefix") + Locale.tf(&"hud_tier_fmt", [form.tier, Locale.form_name(form)])
 		form_label.add_theme_color_override("font_color", Scope.trace_color(form.core_color))
 		form_desc_label.text = GameState.get_form_description(form.form_id)
 	else:
-		form_label.text = "当前形态：[0阶] 空白核心"
+		form_label.text = Locale.t(&"pause_form_prefix") + Locale.tf(&"hud_tier_fmt", [0, Locale.form_name_by_id(&"blank")])
 		form_label.add_theme_color_override("font_color", Scope.WHITE)
 		form_desc_label.text = GameState.get_form_description(&"blank")
 
@@ -145,32 +171,34 @@ func _refresh_info() -> void:
 		hp_txt = "%d/%d" % [int(ceilf(float(player.get("hp")))), int(roundf(float(player.get("max_hp"))))]
 		shield_txt = "%d" % int(roundf(float(player.get("overload_shield"))))
 
-	var overload_txt: String = "未解锁（二阶开启）"
+	var overload_txt: String = Locale.t(&"pause_overload_locked")
 	if GameState.current_tier >= 2:
 		overload_txt = "%d / %d" % [GameState.overload_progress, GameState.get_overload_threshold()]
-	state_label.text = "HP: %s   |   过载护盾: %s   |   奇点进度: %s   |   最高连锁: %d" % [
+	state_label.text = Locale.tf(&"pause_hp_shield", [
 		hp_txt, shield_txt, overload_txt, GameState.max_chain_count
-	]
+	])
 
 	var lines: Array[String] = GameState.get_patches_summary_lines()
 	if lines.is_empty():
-		patches_label.text = "已安装补丁：无"
+		patches_label.text = Locale.t(&"pause_patches_none")
 	else:
-		patches_label.text = "已安装补丁：\n" + "\n".join(lines)
+		patches_label.text = Locale.t(&"pause_patches_header") + "\n".join(lines)
 
 
-func _on_mute_pressed() -> void:
-	var muted: bool = AudioManager.toggle_mute()
-	if not muted:
-		AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
+func _on_settings_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
+	settings_overlay.call(&"open_settings")
 
 
-func _on_mute_changed(muted: bool) -> void:
-	mute_btn.text = "音效：关" if muted else "音效：开"
+func _on_settings_closed() -> void:
+	if _is_open:
+		_request_focus(settings_btn)
 
 
 func _on_restart_pressed() -> void:
 	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
+	if bool(settings_overlay.call(&"is_open")):
+		settings_overlay.call(&"close_settings")
 	_is_open = false
 	overlay.visible = false
 	var main_node: Node = get_parent()
@@ -185,6 +213,8 @@ func _on_restart_pressed() -> void:
 
 func _on_menu_pressed() -> void:
 	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
+	if bool(settings_overlay.call(&"is_open")):
+		settings_overlay.call(&"close_settings")
 	_is_open = false
 	overlay.visible = false
 	var main_node: Node = get_parent()

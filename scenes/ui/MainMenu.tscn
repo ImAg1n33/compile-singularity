@@ -1,10 +1,8 @@
 [gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/MusicControl.gd" id="3_music"]
-
 [ext_resource type="Script" path="res://scenes/ui/MainMenu.gd" id="1_menu"]
-
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Subset.otf" id="2_font"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SettingsOverlay.tscn" id="3_settings"]
 [ext_resource type="Shader" path="res://scenes/ui/ScopeGlass.gdshader" id="9_glass"]
 
 [sub_resource type="ShaderMaterial" id="Glass"]
@@ -56,8 +54,8 @@ theme_override_font_sizes/font_size = 98
 text = "编译奇点"
 
 [node name="SubTitleLabel" type="Label" parent="Center/MainVBox/TitleBox"]
-offset_top = 155.0
 offset_left = 5.0
+offset_top = 155.0
 theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.78)
 theme_override_fonts/font = SubResource("Spaced")
 theme_override_font_sizes/font_size = 24
@@ -83,10 +81,16 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "开始编译"
 
-[node name="MuteBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
-custom_minimum_size = Vector2(130, 58)
+[node name="SettingsBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
+custom_minimum_size = Vector2(140, 58)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
+text = "设置"
+
+[node name="MuteBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
+visible = false
+focus_mode = 0
+layout_mode = 2
 text = "音效：开"
 
 [node name="QuitBtn" type="Button" parent="Center/MainVBox/ButtonsRow"]
@@ -95,16 +99,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "退出游戏"
 
-[node name="MusicControl" type="HBoxContainer" parent="Center/MainVBox"]
-offset_left = 84.0
-offset_top = 606.0
-offset_right = 554.0
-offset_bottom = 640.0
-script = ExtResource("3_music")
-
 [node name="ControlLabel" type="Label" parent="Center/MainVBox"]
 offset_left = 84.0
-offset_top = 652.0
+offset_top = 616.0
+offset_right = 576.0
+offset_bottom = 648.0
 theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.7)
 theme_override_font_sizes/font_size = 16
 text = "WASD / 方向键移动     自动射击     ESC 暂停     F1 重开"
@@ -116,3 +115,5 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="SettingsOverlay" parent="." instance=ExtResource("3_settings")]
