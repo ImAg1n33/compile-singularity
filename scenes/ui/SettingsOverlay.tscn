@@ -1,0 +1,102 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/SettingsOverlay.gd" id="1_settings"]
+
+[node name="SettingsOverlay" type="CanvasLayer"]
+layer = 40
+script = ExtResource("1_settings")
+
+[node name="Overlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.027451, 0.0509804, 0.0470588, 0.92)
+
+[node name="Center" type="CenterContainer" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Overlay/Center"]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Overlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HeaderRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="Overlay/Center/Panel/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 1)
+theme_override_font_sizes/font_size = 24
+text = "系统设置"
+
+[node name="EscHintLabel" type="Label" parent="Overlay/Center/Panel/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.58)
+theme_override_font_sizes/font_size = 13
+text = "ESC 返回"
+vertical_alignment = 1
+
+[node name="AudioHeader" type="Label" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.172549, 0.909804, 0.960784, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "音频通道"
+
+[node name="MasterRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BgmRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SfxRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LangHeader" type="Label" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.172549, 0.909804, 0.960784, 0.9)
+theme_override_font_sizes/font_size = 13
+text = "界面语言"
+
+[node name="LangRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="LangZhBtn" type="Button" parent="Overlay/Center/Panel/VBox/LangRow"]
+custom_minimum_size = Vector2(184, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "中文"
+
+[node name="LangEnBtn" type="Button" parent="Overlay/Center/Panel/VBox/LangRow"]
+custom_minimum_size = Vector2(184, 40)
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "ENGLISH"
+
+[node name="FooterRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="CloseBtn" type="Button" parent="Overlay/Center/Panel/VBox/FooterRow"]
+custom_minimum_size = Vector2(184, 42)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "返回"

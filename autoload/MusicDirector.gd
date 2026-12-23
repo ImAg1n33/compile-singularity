@@ -69,10 +69,10 @@ func _ready() -> void:
 	else:
 		_filter = null
 	_cue = _voice()
-	var prefs := ConfigFile.new()
-	if prefs.load(SETTINGS) == OK:
-		volume = clampi(int(prefs.get_value("bgm", "level", volume)), 0, 100)
-		muted = bool(prefs.get_value("bgm", "muted", false))
+	var sm: Node = get_node_or_null("/root/SettingsManager")
+	if sm != null:
+		volume = clampi(int(sm.get("bgm_volume")), 0, 100)
+		muted = bool(sm.get("bgm_muted"))
 	_apply_settings()
 	SignalBus.wave_started.connect(_wave_started)
 	SignalBus.wave_time_updated.connect(_wave_time)
@@ -105,6 +105,10 @@ func configure(level: int, silent: bool) -> void:
 
 
 func save_settings() -> void:
+	var sm: Node = get_node_or_null("/root/SettingsManager")
+	if sm != null and sm.has_method(&"set_bgm"):
+		sm.call(&"set_bgm", volume, muted, true)
+		return
 	var prefs := ConfigFile.new()
 	prefs.set_value("bgm", "level", volume)
 	prefs.set_value("bgm", "muted", muted)

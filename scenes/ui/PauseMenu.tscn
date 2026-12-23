@@ -1,8 +1,7 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/MusicControl.gd" id="2_music"]
-
 [ext_resource type="Script" path="res://scenes/ui/PauseMenu.gd" id="1_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/SettingsOverlay.tscn" id="2_settings"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 layer = 30
@@ -27,7 +26,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Overlay/Center"]
-custom_minimum_size = Vector2(620, 0)
+custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="Overlay/Center/Panel"]
@@ -68,31 +67,29 @@ theme_override_font_sizes/font_size = 14
 text = "已安装补丁：无"
 autowrap_mode = 2
 
-[node name="MusicControl" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
-layout_mode = 2
-script = ExtResource("2_music")
-
 [node name="ButtonsRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
 [node name="ResumeBtn" type="Button" parent="Overlay/Center/Panel/VBox/ButtonsRow"]
-custom_minimum_size = Vector2(124, 42)
+custom_minimum_size = Vector2(130, 44)
 layout_mode = 2
 text = "继续战斗"
 
-[node name="MuteBtn" type="Button" parent="Overlay/Center/Panel/VBox/ButtonsRow"]
-custom_minimum_size = Vector2(118, 42)
+[node name="SettingsBtn" type="Button" parent="Overlay/Center/Panel/VBox/ButtonsRow"]
+custom_minimum_size = Vector2(120, 44)
 layout_mode = 2
-text = "音效：开"
+text = "设置"
 
 [node name="RestartBtn" type="Button" parent="Overlay/Center/Panel/VBox/ButtonsRow"]
-custom_minimum_size = Vector2(124, 42)
+custom_minimum_size = Vector2(130, 44)
 layout_mode = 2
 text = "重新开始"
 
 [node name="MenuBtn" type="Button" parent="Overlay/Center/Panel/VBox/ButtonsRow"]
-custom_minimum_size = Vector2(124, 42)
+custom_minimum_size = Vector2(136, 44)
 layout_mode = 2
 text = "返回主菜单"
+
+[node name="SettingsOverlay" parent="." instance=ExtResource("2_settings")]

@@ -30,6 +30,8 @@ func _ready() -> void:
 	_init_pool(EXPLOSION, EXPLOSION_LIMIT)
 	_init_pool(UI, 5)
 	_build_sfx_bank()
+	SettingsManager.apply_audio_buses()
+	is_muted = SettingsManager.sfx_muted or SettingsManager.sfx_volume == 0
 
 
 func _exit_tree() -> void:
@@ -82,8 +84,22 @@ func _load_sound(stem: String) -> AudioStream:
 	return null
 
 
+func _sync_sfx_mute_from_settings(muted: bool) -> void:
+	if is_muted == muted:
+		return
+	is_muted = muted
+	if muted:
+		for player in _players:
+			player.stop()
+		_last_play_ms.clear()
+	mute_changed.emit(is_muted)
+
+
 func set_muted(muted: bool) -> void:
 	is_muted = muted
+	var sfx_idx := AudioServer.get_bus_index(&"SFX")
+	if sfx_idx >= 0:
+		AudioServer.set_bus_mute(sfx_idx, muted)
 	for bus_name in [WEAPON, EXPLOSION, UI]:
 		var idx := AudioServer.get_bus_index(bus_name)
 		if idx >= 0:
@@ -92,6 +108,9 @@ func set_muted(muted: bool) -> void:
 		for player in _players:
 			player.stop()
 		_last_play_ms.clear()
+	var sm: Node = get_node_or_null("/root/SettingsManager")
+	if sm != null and bool(sm.get("sfx_muted")) != muted and not bool(sm.get("_applying_audio")):
+		sm.call(&"set_sfx", int(sm.get("sfx_volume")), muted, false)
 	mute_changed.emit(is_muted)
 
 

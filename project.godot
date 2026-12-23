@@ -22,6 +22,8 @@ driver/output_latency.web=80
 [autoload]
 
 SignalBus="*res://autoload/SignalBus.gd"
+SettingsManager="*res://autoload/SettingsManager.gd"
+Locale="*res://autoload/Locale.gd"
 GameState="*res://autoload/GameState.gd"
 AudioManager="*res://autoload/AudioManager.gd"
 

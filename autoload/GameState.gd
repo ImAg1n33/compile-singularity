@@ -278,14 +278,14 @@ func preview_p04_effect() -> Dictionary:
 		var q_color: int = resolve_qualified_color_for_threshold(new_thresh)
 		if q_color != -1:
 			var target_form: EvolutionFormData = preview_form_for_color(q_color)
-			var f_name: String = target_form.display_name if target_form != null else "新形态"
+			var f_name: String = Locale.form_name(target_form) if target_form != null else Locale.form_name_by_id(&"blank")
 			return {
 				"will_evolve": true,
 				"will_burst": false,
 				"old_threshold": cur_thresh,
 				"new_threshold": new_thresh,
 				"target_form": target_form,
-				"text": "阈值 %d → %d：立即编译【%s】" % [cur_thresh, new_thresh, f_name],
+				"text": Locale.tf(&"p04_evolve_fmt", [cur_thresh, new_thresh, f_name]),
 			}
 		return {
 			"will_evolve": false,
@@ -293,7 +293,7 @@ func preview_p04_effect() -> Dictionary:
 			"old_threshold": cur_thresh,
 			"new_threshold": new_thresh,
 			"target_form": null,
-			"text": "本阶进化阈值 %d → %d" % [cur_thresh, new_thresh],
+			"text": Locale.tf(&"p04_tier_fmt", [cur_thresh, new_thresh]),
 		}
 	else:
 		var ov_cur: int = get_overload_threshold()
@@ -306,7 +306,7 @@ func preview_p04_effect() -> Dictionary:
 				"old_threshold": ov_cur,
 				"new_threshold": ov_new,
 				"target_form": null,
-				"text": "奇点阈值 %d → %d：下波立即触发超频（余 %d 点）" % [ov_cur, ov_new, rem],
+				"text": Locale.tf(&"p04_burst_fmt", [ov_cur, ov_new, rem]),
 			}
 		return {
 			"will_evolve": false,
@@ -314,7 +314,7 @@ func preview_p04_effect() -> Dictionary:
 			"old_threshold": ov_cur,
 			"new_threshold": ov_new,
 			"target_form": null,
-			"text": "奇点阈值 %d → %d，还差 %d 点" % [ov_cur, ov_new, ov_new - overload_progress],
+			"text": Locale.tf(&"p04_ovld_fmt", [ov_cur, ov_new, ov_new - overload_progress]),
 		}
 
 
@@ -428,6 +428,8 @@ func roll_patch_choices(count: int) -> Array[PatchData]:
 
 func make_balanced_port(p_name: String, danger: String) -> PortNodeData:
 	var port: PortNodeData = PortNodeData.new()
+	port.port_id = &"balanced"
+	port.target_wave = maxi(current_wave, 1)
 	port.port_name = p_name
 	port.red_ratio = 0.34
 	port.blue_ratio = 0.33
@@ -443,6 +445,8 @@ func make_balanced_port(p_name: String, danger: String) -> PortNodeData:
 
 func make_boss_port() -> PortNodeData:
 	var port: PortNodeData = PortNodeData.new()
+	port.port_id = &"boss_gateway"
+	port.target_wave = MAX_WAVES
 	port.port_name = "核心杀毒网关 · [BOSS]"
 	port.red_ratio = 0.34
 	port.blue_ratio = 0.33
@@ -457,29 +461,7 @@ func make_boss_port() -> PortNodeData:
 
 
 func get_form_description(form_id: StringName) -> String:
-	match form_id:
-		&"blank":
-			return "全自动锁定最近目标，高速预判直线数据包。"
-		&"red_t1":
-			return "移速+10%，宽幅赤红扇形斩击并释放猩红剑气，劈斩可消弹，每击杀15敌回1HP。"
-		&"blue_t1":
-			return "移速+20%、攻速+15%，宽判定瞬发青蓝激光，可穿透2名目标。"
-		&"purple_t1":
-			return "暴击+10%，高速紫弹挂载病毒码，1.5s后或目标死亡引发紫色AOE爆炸。"
-		&"red_t2":
-			return "血量+40、范围+50%，360°环形重斩（可消弹）+贴身反伤，每击杀15敌回1HP。"
-		&"blue_t2":
-			return "移速+30%、暴击+25%，无限穿透高频狙击激光，移动留下示波残影。"
-		&"purple_t2":
-			return "爆炸范围+35%，病毒爆炸自动传染并孵化友方紫色追踪自爆虫。"
-		&"red_blue_t2":
-			return "移速+15%，高速穿透回旋光刃，飞回核心刮起吸血刀阵并可消弹。"
-		&"red_purple_t2":
-			return "击退+100%、伤害+30%，重锤轰飞敌人碰撞触发连环大爆炸并可消弹。"
-		&"blue_purple_t2":
-			return "射速+20%，穿透激光每击穿1名敌人即折射分裂3道追踪副射线。"
-		_:
-			return "纯 2D 赛博病毒核心。"
+	return Locale.form_desc(form_id)
 
 
 func get_patches_summary_lines() -> Array[String]:
@@ -488,20 +470,20 @@ func get_patches_summary_lines() -> Array[String]:
 	for p in _patch_catalog:
 		var cnt: int = get_patch_count(p.patch_id)
 		if cnt > 0:
-			lines.append("%s %s ×%d" % [String(p.patch_id), p.display_name, cnt])
+			lines.append("%s %s ×%d" % [String(p.patch_id), Locale.patch_name(p.patch_id, p.display_name), cnt])
 	return lines
 
 
 func roll_port_choices(next_wave_index: int, count: int = 3) -> Array[PortNodeData]:
 	var presets: Array[Dictionary] = [
-		{"name": "赤红截断扇区", "r": 0.7, "b": 0.3, "p": 0.0, "danger": "警告", "mult": 1.08},
-		{"name": "赤红纯度主干", "r": 1.0, "b": 0.0, "p": 0.0, "danger": "高危", "mult": 1.18},
-		{"name": "幽蓝探针矩阵", "r": 0.0, "b": 0.7, "p": 0.3, "danger": "警告", "mult": 1.08},
-		{"name": "幽蓝相干信道", "r": 0.0, "b": 1.0, "p": 0.0, "danger": "高危", "mult": 1.16},
-		{"name": "剧紫注入巢区", "r": 0.0, "b": 0.0, "p": 1.0, "danger": "高危", "mult": 1.22},
-		{"name": "红紫击穿回廊", "r": 0.55, "b": 0.0, "p": 0.45, "danger": "警告", "mult": 1.12},
-		{"name": "蓝紫分频缓存", "r": 0.0, "b": 0.5, "p": 0.5, "danger": "警告", "mult": 1.1},
-		{"name": "均衡混合端口", "r": 0.34, "b": 0.33, "p": 0.33, "danger": "安全", "mult": 1.0},
+		{"id": &"red_sector", "name": "赤红截断扇区", "r": 0.7, "b": 0.3, "p": 0.0, "danger": "警告", "mult": 1.08},
+		{"id": &"red_trunk", "name": "赤红纯度主干", "r": 1.0, "b": 0.0, "p": 0.0, "danger": "高危", "mult": 1.18},
+		{"id": &"blue_matrix", "name": "幽蓝探针矩阵", "r": 0.0, "b": 0.7, "p": 0.3, "danger": "警告", "mult": 1.08},
+		{"id": &"blue_channel", "name": "幽蓝相干信道", "r": 0.0, "b": 1.0, "p": 0.0, "danger": "高危", "mult": 1.16},
+		{"id": &"purple_hive", "name": "剧紫注入巢区", "r": 0.0, "b": 0.0, "p": 1.0, "danger": "高危", "mult": 1.22},
+		{"id": &"red_purple", "name": "红紫击穿回廊", "r": 0.55, "b": 0.0, "p": 0.45, "danger": "警告", "mult": 1.12},
+		{"id": &"blue_purple", "name": "蓝紫分频缓存", "r": 0.0, "b": 0.5, "p": 0.5, "danger": "警告", "mult": 1.1},
+		{"id": &"balanced", "name": "均衡混合端口", "r": 0.34, "b": 0.33, "p": 0.33, "danger": "安全", "mult": 1.0},
 	]
 	var affixes: Array[Dictionary] = [
 		{"id": &"data_overflow", "name": "数据溢出", "desc": "碎片掉落量 +50%", "elites": 0, "danger_boost": false},
@@ -517,6 +499,8 @@ func roll_port_choices(next_wave_index: int, count: int = 3) -> Array[PortNodeDa
 		var pr: Dictionary = presets[i]
 		var af: Dictionary = affixes[i % affixes.size()]
 		var port: PortNodeData = PortNodeData.new()
+		port.port_id = pr["id"]
+		port.target_wave = next_wave_index
 		port.port_name = "%s · W%d" % [String(pr["name"]), next_wave_index]
 		port.red_ratio = float(pr["r"])
 		port.blue_ratio = float(pr["b"])

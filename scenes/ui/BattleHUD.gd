@@ -28,6 +28,16 @@ var _overlay_anim_t: float = 0.0
 
 @onready var coordinates: Label = $Root/Coordinates
 var _last_position := Vector2i.ZERO
+var _last_shield: float = 0.0
+var _last_max_shield: float = 20.0
+var _last_aegis: bool = false
+var _last_det_rem: float = 0.0
+var _last_det_dur: float = 0.8
+var _last_ov_prog: int = 0
+var _last_ov_thresh: int = 35
+var _last_tutorial_is_t2: bool = false
+var _last_banner_kind: StringName = &""
+var _last_banner_form: EvolutionFormData = null
 
 @onready var hp_bar: ProgressBar = $Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox/HPBar
 @onready var hp_value: Label = $Root/TopPanel/TopMargin/TopVBox/StatusRow/HPBox/HPValue
@@ -44,9 +54,11 @@ var _last_position := Vector2i.ZERO
 @onready var purple_value: Label = $Root/TopPanel/TopMargin/TopVBox/EnergyRow/PurpleBox/PurpleValue
 
 @onready var overload_row: HBoxContainer = $Root/TopPanel/TopMargin/TopVBox/OverloadRow
+@onready var overload_title: Label = $Root/TopPanel/TopMargin/TopVBox/OverloadRow/OverloadTitle
 @onready var overload_bar: ProgressBar = $Root/TopPanel/TopMargin/TopVBox/OverloadRow/OverloadBar
 @onready var overload_value: Label = $Root/TopPanel/TopMargin/TopVBox/OverloadRow/OverloadValue
 @onready var overload_stack_label: Label = $Root/TopPanel/TopMargin/TopVBox/OverloadRow/OverloadStackLabel
+@onready var help_label: Label = $Root/HelpLabel
 
 @onready var boss_panel: PanelContainer = $Root/BossPanel
 @onready var boss_name_label: Label = $Root/BossPanel/BossMargin/BossVBox/BossTopRow/BossNameLabel
@@ -67,6 +79,7 @@ var _last_position := Vector2i.ZERO
 @onready var game_over_overlay: ColorRect = $Root/GameOverOverlay
 @onready var game_over_vbox: VBoxContainer = $Root/GameOverOverlay/CenterBox/GameOverVBox
 @onready var defeat_wave: Control = $Root/GameOverOverlay/CenterBox/GameOverVBox/DefeatWave
+@onready var game_over_title: Label = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverTitle
 @onready var game_over_stats: Label = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverStats
 @onready var game_over_patches: Label = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverPatches
 @onready var go_retry_btn: Button = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons/RetryBtn
@@ -74,6 +87,7 @@ var _last_position := Vector2i.ZERO
 @onready var victory_overlay: ColorRect = $Root/VictoryOverlay
 @onready var victory_vbox: VBoxContainer = $Root/VictoryOverlay/CenterBox/VictoryVBox
 @onready var victory_wave: Control = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryWave
+@onready var victory_title: Label = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryTitle
 @onready var victory_stats: Label = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryStats
 @onready var victory_patches: Label = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryPatches
 @onready var vic_retry_btn: Button = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryButtons/RetryBtn
@@ -98,13 +112,15 @@ func _ready() -> void:
 	_set_boss_panel_dock(BOSS_DOCK_BOTTOM)
 	_boss_dock_cooldown = 0.0
 	shield_label.text = ""
-	patches_label.text = "补丁  无"
+	_last_tutorial_is_t2 = false
+	_refresh_patches_corner()
 
 	go_retry_btn.pressed.connect(_on_retry_pressed)
 	go_menu_btn.pressed.connect(_on_menu_pressed)
 	vic_retry_btn.pressed.connect(_on_retry_pressed)
 	vic_menu_btn.pressed.connect(_on_menu_pressed)
 
+	SettingsManager.language_changed.connect(_on_language_changed)
 	SignalBus.player_hp_changed.connect(_on_player_hp_changed)
 	SignalBus.player_shield_changed.connect(_on_player_shield_changed)
 	SignalBus.energy_changed.connect(_on_energy_changed)
@@ -144,10 +160,13 @@ func _ready() -> void:
 		0.0
 	)
 	_on_detonate_cooldown_changed(0.0, 0.8)
+	_refresh_locale()
 
 
 func _exit_tree() -> void:
 	_focus_request_id += 1
+	if SettingsManager.language_changed.is_connected(_on_language_changed):
+		SettingsManager.language_changed.disconnect(_on_language_changed)
 	if SignalBus.player_hp_changed.is_connected(_on_player_hp_changed):
 		SignalBus.player_hp_changed.disconnect(_on_player_hp_changed)
 	if SignalBus.player_shield_changed.is_connected(_on_player_shield_changed):
@@ -190,12 +209,87 @@ func _exit_tree() -> void:
 		SignalBus.m2_victory.disconnect(_on_game_victory)
 
 
+func _on_language_changed(_locale: String) -> void:
+	_refresh_locale()
+
+
+func _refresh_locale() -> void:
+	var is_en: bool = Locale.is_en()
+	overload_title.text = Locale.t(&"hud_overload_title")
+	help_label.text = Locale.t(&"hud_help")
+	tutorial_label.text = Locale.t(&"hud_tutorial_t2" if _last_tutorial_is_t2 else &"hud_tutorial_w1")
+	tutorial_label.add_theme_font_size_override("font_size", 14 if is_en else 15)
+	detonate_status.add_theme_font_size_override("font_size", 14 if is_en else 16)
+	help_label.add_theme_font_size_override("font_size", 14 if is_en else 15)
+	overload_stack_label.add_theme_font_size_override("font_size", 14 if is_en else 15)
+
+	game_over_title.text = Locale.t(&"result_gameover_title")
+	victory_title.text = Locale.t(&"result_victory_title")
+	go_retry_btn.text = Locale.t(&"result_retry")
+	go_menu_btn.text = Locale.t(&"result_menu")
+	vic_retry_btn.text = Locale.t(&"result_retry")
+	vic_menu_btn.text = Locale.t(&"result_menu")
+
+	if GameState.current_form != null:
+		_update_form_label(GameState.current_form)
+	_on_player_shield_changed(_last_shield, _last_max_shield, _last_aegis)
+	_on_overload_progress_changed(_last_ov_prog, _last_ov_thresh, _overclock_rem_time)
+	_refresh_detonate_label()
+	_refresh_patches_corner()
+	_refresh_stats_label()
+	if boss_panel.visible:
+		boss_name_label.text = "%s [%s]" % [Locale.boss_name(_boss_name), Locale.boss_phase(_boss_phase)]
+	if _banner_active:
+		if _last_banner_kind == &"compile" and _last_banner_form != null:
+			compile_label.text = Locale.tf(&"hud_banner_compile_fmt", [Locale.form_name(_last_banner_form)])
+		elif _last_banner_kind == &"singularity":
+			compile_label.text = Locale.t(&"hud_banner_singularity")
+	if game_over_overlay.visible:
+		game_over_stats.text = _build_result_text()
+		game_over_patches.text = _build_patches_text()
+	if victory_overlay.visible:
+		victory_stats.text = _build_result_text()
+		victory_patches.text = _build_patches_text()
+
+
+func _refresh_detonate_label() -> void:
+	if _no_target_timer > 0.0:
+		detonate_status.text = Locale.t(&"hud_detonate_empty")
+		detonate_status.add_theme_color_override("font_color", Scope.AMBER)
+	elif _last_det_rem <= 0.001:
+		detonate_status.text = Locale.t(&"hud_detonate_ready")
+		detonate_status.add_theme_color_override("font_color", Scope.CYAN)
+		_style_bar(detonate_bar, Scope.CYAN)
+	else:
+		detonate_status.text = Locale.tf(&"hud_detonate_cd_fmt", [_last_det_rem])
+		detonate_status.add_theme_color_override("font_color", Scope.WHITE)
+		_style_bar(detonate_bar, Color(Scope.CYAN, 0.7))
+
+
+func _refresh_patches_corner() -> void:
+	var tags: Array[String] = []
+	for key in GameState.patch_stacks.keys():
+		var cnt: int = int(GameState.patch_stacks[key])
+		tags.append("[%s]" % String(key) if cnt == 1 else "[%s×%d]" % [String(key), cnt])
+	patches_label.text = Locale.tf(&"hud_patches_fmt", [" ".join(tags) if not tags.is_empty() else Locale.t(&"hud_none")])
+
+
+func _refresh_stats_label() -> void:
+	var enemy_count: int = get_tree().get_nodes_in_group(&"enemies").size()
+	if _wave_index >= GameState.MAX_WAVES:
+		stats_label.text = Locale.tf(&"hud_stats_boss_fmt", [_wave_index, GameState.MAX_WAVES, enemy_count, GameState.total_kills])
+	else:
+		var secs: int = maxi(int(ceilf(_wave_rem_time)), 0)
+		var mm: int = secs / 60
+		var ss: int = secs % 60
+		stats_label.text = Locale.tf(&"hud_stats_wave_fmt", [_wave_index, GameState.MAX_WAVES, mm, ss, enemy_count, _wave_max_enemies, GameState.total_kills])
+
+
 func _process(delta: float) -> void:
 	if _no_target_timer > 0.0:
 		_no_target_timer -= delta
 		if _no_target_timer <= 0.0:
-			detonate_status.text = "连锁引爆    空格 / 右键    READY"
-			detonate_status.add_theme_color_override("font_color", Scope.CYAN)
+			_refresh_detonate_label()
 
 	var player_node: Node = get_tree().get_first_node_in_group(&"player")
 	if player_node is Node2D:
@@ -208,10 +302,10 @@ func _process(delta: float) -> void:
 		oc_rem = float(player_node.call(&"get_singularity_overclock_remaining"))
 	_overclock_rem_time = oc_rem
 	if oc_rem > 0.0:
-		overload_stack_label.text = "奇点超频 %.1fs" % oc_rem
+		overload_stack_label.text = Locale.tf(&"hud_overload_active_fmt", [oc_rem])
 		overload_stack_label.add_theme_color_override("font_color", Scope.AMBER)
 	elif GameState.current_tier >= 2:
-		overload_stack_label.text = "满 %d 超频 6s" % GameState.get_overload_threshold()
+		overload_stack_label.text = Locale.tf(&"hud_overload_ready_fmt", [GameState.get_overload_threshold()])
 		overload_stack_label.add_theme_color_override("font_color", Scope.WHITE)
 
 	if (tutorial_panel.visible or _tutorial_hidden_by_occlusion) and not GameState.is_intermission and not GameState.is_game_over and not GameState.is_victory:
@@ -240,14 +334,7 @@ func _process(delta: float) -> void:
 	_stats_refresh_timer -= delta
 	if _stats_refresh_timer <= 0.0:
 		_stats_refresh_timer = 0.12
-		var enemy_count: int = get_tree().get_nodes_in_group(&"enemies").size()
-		if _wave_index >= GameState.MAX_WAVES:
-			stats_label.text = "WAVE  %02d / %02d     BOSS\n敌  %02d      击杀  %03d" % [_wave_index, GameState.MAX_WAVES, enemy_count, GameState.total_kills]
-		else:
-			var secs: int = maxi(int(ceilf(_wave_rem_time)), 0)
-			var mm: int = secs / 60
-			var ss: int = secs % 60
-			stats_label.text = "WAVE  %02d / %02d     %02d:%02d\n敌  %02d / %02d       击杀  %03d" % [_wave_index, GameState.MAX_WAVES, mm, ss, enemy_count, _wave_max_enemies, GameState.total_kills]
+		_refresh_stats_label()
 
 	if GameState.is_intermission and _banner_active:
 		_dismiss_banner()
@@ -423,11 +510,14 @@ func _on_player_hp_changed(current_hp: float, max_hp: float) -> void:
 
 
 func _on_player_shield_changed(current_shield: float, max_shield: float, aegis_ready: bool) -> void:
+	_last_shield = current_shield
+	_last_max_shield = max_shield
+	_last_aegis = aegis_ready
 	var parts: Array[String] = []
 	if current_shield > 0.01:
-		parts.append("盾:%d/%d" % [int(roundf(current_shield)), int(roundf(max_shield))])
+		parts.append(Locale.tf(&"hud_shield_fmt", [int(roundf(current_shield)), int(roundf(max_shield))]))
 	if aegis_ready:
-		parts.append("霸体✓")
+		parts.append(Locale.t(&"hud_aegis"))
 	shield_label.text = " ".join(parts)
 
 
@@ -452,22 +542,26 @@ func _on_energy_changed(red_energy: int, blue_energy: int, purple_energy: int, t
 
 
 func _on_overload_progress_changed(progress: int, threshold: int, _overclock_remaining: float) -> void:
+	_last_ov_prog = progress
+	_last_ov_thresh = threshold
 	_sync_energy_or_overload_visibility()
 	overload_bar.max_value = maxf(float(threshold), 1.0)
 	overload_bar.value = clampf(float(progress), 0.0, float(threshold))
 	overload_value.text = "%d / %d" % [progress, threshold]
 	if _overclock_rem_time <= 0.0:
-		overload_stack_label.text = "满 %d 超频 6s" % threshold
+		overload_stack_label.text = Locale.tf(&"hud_overload_ready_fmt", [threshold])
 		overload_stack_label.add_theme_color_override("font_color", Scope.WHITE)
 
 
 func _on_singularity_overload_triggered(duration: float = 6.0) -> void:
 	_overclock_rem_time = duration
-	overload_stack_label.text = "奇点超频 %.1fs" % _overclock_rem_time
+	overload_stack_label.text = Locale.tf(&"hud_overload_active_fmt", [_overclock_rem_time])
 	overload_stack_label.add_theme_color_override("font_color", Scope.AMBER)
 	if not _singularity_banner_shown:
 		_singularity_banner_shown = true
-		_show_text_banner("奇点超频    6s   伤害 +20%   攻速 +15%", Scope.AMBER)
+		_last_banner_kind = &"singularity"
+		_last_banner_form = null
+		_show_text_banner(Locale.t(&"hud_banner_singularity"), Scope.AMBER)
 
 
 func _set_boss_panel_dock(dock: int) -> void:
@@ -562,7 +656,9 @@ func _is_tutorial_occluding_combat() -> bool:
 func _show_max_tier_hint() -> void:
 	_max_tier_hint_shown = true
 	_pending_max_tier_hint = false
-	tutorial_label.text = "满阶过载：红→+2临时盾 · 蓝→减CD0.25s/加速 · 紫→追踪飞弹"
+	_last_tutorial_is_t2 = true
+	tutorial_label.text = Locale.t(&"hud_tutorial_t2")
+	tutorial_label.add_theme_font_size_override("font_size", 14 if Locale.is_en() else 15)
 	tutorial_panel.modulate.a = 1.0
 	_tutorial_timer = 6.0
 	_tutorial_fading = false
@@ -587,15 +683,11 @@ func _on_wave_time_updated(wave_idx: int, remaining_time: float, max_enemies: in
 
 
 func _on_patch_acquired(_patch: Resource) -> void:
-	var tags: Array[String] = []
-	for key in GameState.patch_stacks.keys():
-		var cnt: int = int(GameState.patch_stacks[key])
-		tags.append("[%s]" % String(key) if cnt == 1 else "[%s×%d]" % [String(key), cnt])
-	patches_label.text = "补丁  %s" % (" ".join(tags) if not tags.is_empty() else "无")
+	_refresh_patches_corner()
 
 
 func _update_form_label(form: EvolutionFormData) -> void:
-	form_label.text = "[%d阶] %s" % [form.tier, form.display_name]
+	form_label.text = Locale.tf(&"hud_tier_fmt", [form.tier, Locale.form_name(form)])
 	form_label.add_theme_color_override("font_color", Scope.trace_color(form.core_color))
 
 
@@ -610,7 +702,9 @@ func _on_form_evolved(new_form: Resource) -> void:
 		if form.tier >= 2 and not _max_tier_hint_shown:
 			_pending_max_tier_hint = true
 		return
-	_show_text_banner("编译成功    %s" % form.display_name, Scope.trace_color(form.core_color))
+	_last_banner_kind = &"compile"
+	_last_banner_form = form
+	_show_text_banner(Locale.tf(&"hud_banner_compile_fmt", [Locale.form_name(form)]), Scope.trace_color(form.core_color))
 	if form.tier >= 2 and not _max_tier_hint_shown:
 		_show_max_tier_hint()
 
@@ -627,24 +721,21 @@ func _show_text_banner(text: String, accent_col: Color) -> void:
 
 
 func _on_detonate_cooldown_changed(remaining: float, duration: float) -> void:
+	_last_det_rem = remaining
+	_last_det_dur = duration
 	detonate_bar.max_value = maxf(duration, 0.01)
 	if remaining <= 0.001:
 		detonate_bar.value = duration
 		if _no_target_timer <= 0.0:
-			detonate_status.text = "连锁引爆    空格 / 右键    READY"
-			detonate_status.add_theme_color_override("font_color", Scope.CYAN)
-			_style_bar(detonate_bar, Scope.CYAN)
+			_refresh_detonate_label()
 	else:
 		detonate_bar.value = clampf(duration - remaining, 0.0, duration)
-		detonate_status.text = "连锁引爆    空格 / 右键    %.1fs" % remaining
-		detonate_status.add_theme_color_override("font_color", Scope.WHITE)
-		_style_bar(detonate_bar, Color(Scope.CYAN, 0.7))
+		_refresh_detonate_label()
 
 
 func _on_detonate_failed_no_target() -> void:
 	_no_target_timer = 0.45
-	detonate_status.text = "连锁引爆    320px 内无目标"
-	detonate_status.add_theme_color_override("font_color", Scope.AMBER)
+	_refresh_detonate_label()
 
 
 func _on_fragment_chain_exploded(_chain_count: int, _world_pos: Vector2) -> void:
@@ -653,13 +744,7 @@ func _on_fragment_chain_exploded(_chain_count: int, _world_pos: Vector2) -> void
 
 
 func _boss_phase_label(phase: int) -> String:
-	match phase:
-		1:
-			return "P1 · 白金弹幕"
-		2:
-			return "P2 · 交叉激光/冲锋"
-		_:
-			return "P3 · 防火墙收缩"
+	return Locale.boss_phase(phase)
 
 
 func _dismiss_banner() -> void:
@@ -683,7 +768,7 @@ func _on_boss_spawned(p_name: String, max_hp: float) -> void:
 	boss_panel.visible = true
 	boss_hp_bar.max_value = maxf(max_hp, 1.0)
 	boss_hp_bar.value = max_hp
-	boss_name_label.text = "%s [%s]" % [_boss_name, _boss_phase_label(1)]
+	boss_name_label.text = "%s [%s]" % [Locale.boss_name(_boss_name), _boss_phase_label(1)]
 	boss_hp_value.text = "%d / %d" % [int(ceilf(max_hp)), int(roundf(max_hp))]
 	# 停靠在底部居中安全位（动态避让），不遮挡上方 Boss 本体与预警
 
@@ -692,7 +777,7 @@ func _on_boss_hp_changed(current_hp: float, max_hp: float, phase: int) -> void:
 	_boss_phase = phase
 	boss_hp_bar.max_value = maxf(max_hp, 1.0)
 	boss_hp_bar.value = clampf(current_hp, 0.0, max_hp)
-	boss_name_label.text = "%s [%s]" % [_boss_name, _boss_phase_label(phase)]
+	boss_name_label.text = "%s [%s]" % [Locale.boss_name(_boss_name), _boss_phase_label(phase)]
 	boss_hp_value.text = "%d / %d" % [int(ceilf(current_hp)), int(roundf(max_hp))]
 	var fill_col: Color = Scope.AMBER if phase < 3 else Scope.RED
 	_style_bar(boss_hp_bar, fill_col)
@@ -700,7 +785,7 @@ func _on_boss_hp_changed(current_hp: float, max_hp: float, phase: int) -> void:
 
 func _on_boss_phase_changed(phase: int) -> void:
 	_boss_phase = phase
-	boss_name_label.text = "%s [%s]" % [_boss_name, _boss_phase_label(phase)]
+	boss_name_label.text = "%s [%s]" % [Locale.boss_name(_boss_name), _boss_phase_label(phase)]
 
 
 func _on_boss_defeated() -> void:
@@ -709,8 +794,8 @@ func _on_boss_defeated() -> void:
 
 func _build_result_text() -> String:
 	var secs: int = int(GameState.elapsed_time)
-	var form_name: String = GameState.current_form.display_name if GameState.current_form != null else "空白核心"
-	return "到达波次: %d/%d   |   最终形态: %s\n总击杀: %d   |   最高连锁引爆: %d   |   存活时长: %02d:%02d" % [
+	var form_name: String = Locale.form_name(GameState.current_form)
+	return Locale.tf(&"result_stats_fmt", [
 		GameState.current_wave,
 		GameState.MAX_WAVES,
 		form_name,
@@ -718,14 +803,14 @@ func _build_result_text() -> String:
 		GameState.max_chain_count,
 		secs / 60,
 		secs % 60,
-	]
+	])
 
 
 func _build_patches_text() -> String:
 	var lines: Array[String] = GameState.get_patches_summary_lines()
 	if lines.is_empty():
-		return "已装补丁：无"
-	return "已装补丁：" + "  ·  ".join(lines)
+		return Locale.t(&"result_patches_none")
+	return Locale.t(&"result_patches_prefix") + "  ·  ".join(lines)
 
 
 func _on_retry_pressed() -> void:

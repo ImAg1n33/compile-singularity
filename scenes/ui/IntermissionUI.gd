@@ -4,6 +4,8 @@ const Scope := preload("res://scenes/ui/Scope.gd")
 const INPUT_GUARD_MS: int = 180
 
 var _next_wave_index: int = 2
+var _cleared_wave_index: int = 1
+var _current_step: StringName = &"patch"
 var _patch_choices: Array[PatchData] = []
 var _port_choices: Array[PortNodeData] = []
 var _step_opened_msec: int = 0
@@ -34,6 +36,7 @@ func _ready() -> void:
 	sum_sb.content_margin_top = 10
 	sum_sb.content_margin_bottom = 10
 	summary_panel.add_theme_stylebox_override("panel", sum_sb)
+	SettingsManager.language_changed.connect(_on_language_changed)
 
 
 func _draw_scope_frame() -> void:
@@ -51,6 +54,17 @@ func _draw_scope_frame() -> void:
 
 func _exit_tree() -> void:
 	_focus_request_id += 1
+	if SettingsManager.language_changed.is_connected(_on_language_changed):
+		SettingsManager.language_changed.disconnect(_on_language_changed)
+
+
+func _on_language_changed(_locale: String) -> void:
+	if not overlay.visible:
+		return
+	if _current_step == &"patch":
+		_show_patch_step(_cleared_wave_index)
+	else:
+		_show_port_step()
 
 
 func _request_focus(btn: Button) -> void:
@@ -72,6 +86,7 @@ func _apply_focus_if_current(req_id: int, btn: Button) -> void:
 
 
 func open_intermission(cleared_wave: int) -> void:
+	_cleared_wave_index = cleared_wave
 	_next_wave_index = cleared_wave + 1
 	overlay.visible = true
 	var patch_count: int = GameState.next_patch_choice_count
@@ -95,7 +110,7 @@ func _disable_all_step_buttons(buttons: Array[Button]) -> void:
 
 
 func _route_name(form: EvolutionFormData) -> String:
-	return form.display_name if form != null else "?"
+	return Locale.form_name(form) if form != null else "?"
 
 
 func _refresh_summary() -> void:
@@ -106,38 +121,46 @@ func _refresh_summary() -> void:
 		hp_txt = "%d/%d" % [int(ceilf(float(player.get("hp")))), int(roundf(float(player.get("max_hp"))))]
 		var sh: float = float(player.get("overload_shield"))
 		if sh > 0.01:
-			shield_txt = "  护盾:%d" % int(roundf(sh))
+			shield_txt = Locale.tf(&"inter_sum_shield_fmt", [int(roundf(sh))])
 	var form: EvolutionFormData = GameState.current_form
-	var form_name: String = "[%d阶] %s" % [form.tier, form.display_name] if form != null else "[0阶] 空白核心"
+	var form_name: String = Locale.tf(&"hud_tier_fmt", [form.tier if form != null else 0, Locale.form_name(form)])
 
 	if GameState.current_tier >= 2:
 		var ov_th: int = GameState.get_overload_threshold()
-		var burst_hint: String = "（下波立即触发超频）" if GameState.pending_singularity_burst else ""
-		summary_label.text = "HP %s%s  |  %s  |  奇点 %d/%d%s\n满阶收益：红→+2临时盾  ·  蓝→减CD0.25s/加速  ·  紫→追踪飞弹" % [
+		var burst_hint: String = Locale.t(&"inter_sum_burst_hint") if GameState.pending_singularity_burst else ""
+		summary_label.text = Locale.tf(&"inter_sum_t2_fmt", [
 			hp_txt, shield_txt, form_name, GameState.overload_progress, ov_th, burst_hint
-		]
+		])
 	else:
 		var th: int = GameState.get_current_threshold()
 		var r_v: int = GameState.get_energy(GameState.CodeColor.RED)
 		var b_v: int = GameState.get_energy(GameState.CodeColor.BLUE)
 		var p_v: int = GameState.get_energy(GameState.CodeColor.PURPLE)
-		var line1: String = "HP %s%s  |  %s  |  红 %d/%d  ·  蓝 %d/%d  ·  紫 %d/%d" % [
+		var line1: String = Locale.tf(&"inter_sum_t01_fmt", [
 			hp_txt, shield_txt, form_name, r_v, th, b_v, th, p_v, th
-		]
+		])
 		var r_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.RED)
 		var b_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.BLUE)
 		var p_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.PURPLE)
-		var label_prefix: String = "二阶去向" if GameState.current_tier == 1 else "一阶去向"
-		var line2: String = "%s  红→%s    蓝→%s    紫→%s" % [
+		var label_prefix: String = Locale.t(&"inter_route_t2" if GameState.current_tier == 1 else &"inter_route_t1")
+		var line2: String = Locale.tf(&"inter_route_line_fmt", [
 			label_prefix,
 			_route_name(r_f),
 			_route_name(b_f),
 			_route_name(p_f),
-		]
+		])
 		summary_label.text = line1 + "\n" + line2
 
 
 func _p08_tier1_color_labels(color_type: int) -> Dictionary:
+	if Locale.is_en():
+		match color_type:
+			GameState.CodeColor.RED:
+				return {"active": "Red", "other": "Blue/Violet"}
+			GameState.CodeColor.BLUE:
+				return {"active": "Blue", "other": "Red/Violet"}
+			_:
+				return {"active": "Violet", "other": "Red/Blue"}
 	match color_type:
 		GameState.CodeColor.RED:
 			return {"active": "红色", "other": "蓝、紫"}
@@ -148,35 +171,29 @@ func _p08_tier1_color_labels(color_type: int) -> Dictionary:
 
 
 func _build_patch_dynamic_desc(patch: PatchData) -> String:
-	var base: String = patch.description
+	var base: String = Locale.patch_desc(patch.patch_id, patch.description)
 	match patch.patch_id:
 		&"P04":
 			var pv: Dictionary = GameState.preview_p04_effect()
-			return base + "\n▶ 当前：" + String(pv.get("text", ""))
+			return base + Locale.t(&"inter_cur_prefix") + String(pv.get("text", ""))
 		&"P06":
 			var player: Node = get_tree().get_first_node_in_group(&"player")
 			if player != null and is_instance_valid(player):
 				var cur_max: int = int(roundf(float(player.get("max_hp"))))
-				return base + "\n▶ 当前：上限 %d → %d" % [cur_max, cur_max + 25]
+				return base + Locale.tf(&"inter_p06_now_fmt", [cur_max, cur_max + 25])
 		&"P08":
 			var owned: bool = GameState.get_patch_count(&"P08") > 0
 			if GameState.current_tier >= 2:
-				if owned:
-					return "已生效（不叠加）：满阶全色碎片拾取半径 +40%（当前 105 px）。"
-				return "满阶效果：全色碎片拾取半径 +40%（75 → 105 px）。"
+				return Locale.t(&"inter_p08_t2_owned" if owned else &"inter_p08_t2")
 			elif GameState.current_tier == 1:
 				var lbls: Dictionary = _p08_tier1_color_labels(GameState.primary_color)
-				if owned:
-					return "已生效（不叠加）：当前%s 150 px，%s 75 px；满阶后全色 105 px。" % [String(lbls["active"]), String(lbls["other"])]
-				return "%s拾取 75 → 150 px，%s仍为 75 px；满阶后全色 105 px。" % [String(lbls["active"]), String(lbls["other"])]
+				return Locale.tf(&"inter_p08_t1_owned_fmt" if owned else &"inter_p08_t1_fmt", [String(lbls["active"]), String(lbls["other"])])
 			else:
-				if owned:
-					return "已生效（不叠加）：空白核心当前全色 75 px；首次进化后同色 150 px，满阶后全色 105 px。"
-				return "当前（空白核心）全色仍为 75 px；首次进化后同色变为 150 px，满阶后全色 105 px。"
+				return Locale.t(&"inter_p08_t0_owned" if owned else &"inter_p08_t0")
 		&"P10":
 			var cur_cd: float = 0.8 * GameState.get_detonate_cooldown_mult()
 			var new_cd: float = cur_cd * 0.65
-			return base + "\n▶ 当前：引爆冷却 %.2fs → %.2fs" % [cur_cd, new_cd]
+			return base + Locale.tf(&"inter_p10_now_fmt", [cur_cd, new_cd])
 	return base
 
 
@@ -238,12 +255,14 @@ func _is_input_locked() -> bool:
 
 
 func _show_patch_step(cleared_wave: int) -> void:
+	_cleared_wave_index = cleared_wave
+	_current_step = &"patch"
 	_clear_cards()
 	_step_opened_msec = Time.get_ticks_msec()
 	_refresh_summary()
-	title_label.text = "WAVE %d 已清除  ·  编译底层固件补丁" % cleared_wave
+	title_label.text = Locale.tf(&"inter_patch_title_fmt", [cleared_wave])
 	title_label.add_theme_color_override("font_color", Scope.WHITE)
-	subtitle_label.text = "步骤 1 / 2  ·  从 %d 枚补丁中选择 1 枚装入（方向键切换 / Enter 确认）" % _patch_choices.size()
+	subtitle_label.text = Locale.tf(&"inter_patch_sub_fmt", [_patch_choices.size()])
 
 	var is_four: bool = _patch_choices.size() >= 4
 	var card_w: float = 228.0 if is_four else 260.0
@@ -260,14 +279,14 @@ func _show_patch_step(cleared_wave: int) -> void:
 		card.add_child(vbox)
 
 		var id_lbl: Label = Label.new()
-		id_lbl.text = "%s  ·  %s" % [String(patch.patch_id), patch.tag]
+		id_lbl.text = "%s  ·  %s" % [String(patch.patch_id), Locale.patch_tag(patch.patch_id, patch.tag)]
 		id_lbl.add_theme_font_size_override("font_size", 13)
 		id_lbl.add_theme_color_override("font_color", accent)
 		vbox.add_child(id_lbl)
 
 		var name_lbl: Label = Label.new()
-		name_lbl.text = patch.display_name
-		name_lbl.add_theme_font_size_override("font_size", 19)
+		name_lbl.text = Locale.patch_name(patch.patch_id, patch.display_name)
+		name_lbl.add_theme_font_size_override("font_size", 18 if Locale.is_en() else 19)
 		name_lbl.add_theme_color_override("font_color", Scope.WHITE)
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(name_lbl)
@@ -276,11 +295,12 @@ func _show_patch_step(cleared_wave: int) -> void:
 		if stack_cnt > 0:
 			var st_lbl: Label = Label.new()
 			if patch.patch_id == &"P08":
-				st_lbl.text = "已安装 ×%d（已生效，不叠加半径）" % stack_cnt
+				st_lbl.text = Locale.tf(&"inter_patch_stack_p08_fmt", [stack_cnt])
 			else:
-				st_lbl.text = "已安装 ×%d（可叠加）" % stack_cnt
+				st_lbl.text = Locale.tf(&"inter_patch_stack_fmt", [stack_cnt])
 			st_lbl.add_theme_font_size_override("font_size", 12)
 			st_lbl.add_theme_color_override("font_color", Scope.AMBER)
+			st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			vbox.add_child(st_lbl)
 
 		var desc_lbl: Label = Label.new()
@@ -292,7 +312,7 @@ func _show_patch_step(cleared_wave: int) -> void:
 		vbox.add_child(desc_lbl)
 
 		var btn: Button = Button.new()
-		btn.text = "编译安装"
+		btn.text = Locale.t(&"inter_patch_btn")
 		btn.custom_minimum_size = Vector2(0, 38)
 		_style_action_button(btn, accent)
 		btn.pressed.connect(func() -> void:
@@ -313,6 +333,7 @@ func _show_patch_step(cleared_wave: int) -> void:
 
 
 func _show_port_step() -> void:
+	_current_step = &"port"
 	AudioManager.music.choose_port()
 	_clear_cards()
 	_step_opened_msec = Time.get_ticks_msec()
@@ -321,9 +342,9 @@ func _show_port_step() -> void:
 		_show_boss_port_step()
 		return
 
-	title_label.text = "选择下一波生态端口  ·  WAVE %d" % _next_wave_index
+	title_label.text = Locale.tf(&"inter_port_title_fmt", [_next_wave_index])
 	title_label.add_theme_color_override("font_color", Scope.CYAN)
-	subtitle_label.text = "步骤 2 / 2  ·  决定下一波通道配比与风险词条（方向键切换 / Enter 确认）"
+	subtitle_label.text = Locale.t(&"inter_port_sub")
 
 	var buttons: Array[Button] = []
 	for port in _port_choices:
@@ -342,14 +363,14 @@ func _show_port_step() -> void:
 		card.add_child(vbox)
 
 		var danger_lbl: Label = Label.new()
-		danger_lbl.text = "[ %s ]" % port.danger_level
+		danger_lbl.text = "[ %s ]" % Locale.port_danger(port.danger_level)
 		danger_lbl.add_theme_font_size_override("font_size", 14)
 		danger_lbl.add_theme_color_override("font_color", danger_col)
 		vbox.add_child(danger_lbl)
 
 		var name_lbl: Label = Label.new()
-		name_lbl.text = port.port_name
-		name_lbl.add_theme_font_size_override("font_size", 18)
+		name_lbl.text = Locale.port_name(port)
+		name_lbl.add_theme_font_size_override("font_size", 17 if Locale.is_en() else 18)
 		name_lbl.add_theme_color_override("font_color", Scope.WHITE)
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(name_lbl)
@@ -388,13 +409,13 @@ func _show_port_step() -> void:
 		vbox.add_child(ratio_bar)
 
 		var affix_title: Label = Label.new()
-		affix_title.text = "词条  ·  %s" % port.affix_name
+		affix_title.text = Locale.tf(&"inter_affix_fmt", [Locale.port_affix_name(port.affix_id, port.affix_name)])
 		affix_title.add_theme_font_size_override("font_size", 14)
 		affix_title.add_theme_color_override("font_color", Scope.AMBER)
 		vbox.add_child(affix_title)
 
 		var affix_desc: Label = Label.new()
-		affix_desc.text = port.affix_desc
+		affix_desc.text = Locale.port_affix_desc(port.affix_id, port.affix_desc)
 		affix_desc.add_theme_font_size_override("font_size", 13)
 		affix_desc.add_theme_color_override("font_color", Color(Scope.WHITE, 0.74))
 		affix_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -402,7 +423,7 @@ func _show_port_step() -> void:
 		vbox.add_child(affix_desc)
 
 		var btn: Button = Button.new()
-		btn.text = "接入端口  ·  WAVE %d" % _next_wave_index
+		btn.text = Locale.tf(&"inter_port_btn_fmt", [_next_wave_index])
 		btn.custom_minimum_size = Vector2(0, 40)
 		_style_action_button(btn, danger_col)
 		btn.pressed.connect(func() -> void:
@@ -421,13 +442,14 @@ func _show_port_step() -> void:
 
 
 func _show_boss_port_step() -> void:
+	_current_step = &"port"
 	var boss_port: PortNodeData = GameState.make_boss_port()
-	title_label.text = "终局入侵节点  ·  核心杀毒网关 [BOSS]"
+	title_label.text = Locale.t(&"inter_boss_title")
 	title_label.add_theme_color_override("font_color", Scope.RED)
-	subtitle_label.text = "步骤 2 / 2  ·  警告：检测到终局防护协议，无波次倒计时"
+	subtitle_label.text = Locale.t(&"inter_boss_sub")
 
 	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(480, 260)
+	card.custom_minimum_size = Vector2(520, 260)
 	card.add_theme_stylebox_override("panel", _make_card_style(Scope.AMBER))
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -435,21 +457,21 @@ func _show_boss_port_step() -> void:
 	card.add_child(vbox)
 
 	var tag_lbl: Label = Label.new()
-	tag_lbl.text = "[ 终局警示  ·  WAVE 6 / 6 ]"
+	tag_lbl.text = Locale.t(&"inter_boss_tag")
 	tag_lbl.add_theme_font_size_override("font_size", 14)
 	tag_lbl.add_theme_color_override("font_color", Scope.RED)
 	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(tag_lbl)
 
 	var name_lbl: Label = Label.new()
-	name_lbl.text = "核心杀毒网关"
+	name_lbl.text = Locale.boss_name()
 	name_lbl.add_theme_font_size_override("font_size", 26)
 	name_lbl.add_theme_color_override("font_color", Scope.AMBER)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(name_lbl)
 
 	var desc_lbl: Label = Label.new()
-	desc_lbl.text = "三阶段循环：白金弹幕（可劈斩消弹） · 交叉激光（强制走位） · 防火墙收缩。\nBoss 受击剥落碎片并定期召唤三色护卫，拾取可触发过载超频或就地爆破。"
+	desc_lbl.text = Locale.t(&"inter_boss_desc")
 	desc_lbl.add_theme_font_size_override("font_size", 14)
 	desc_lbl.add_theme_color_override("font_color", Color(Scope.WHITE, 0.85))
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -457,7 +479,7 @@ func _show_boss_port_step() -> void:
 	vbox.add_child(desc_lbl)
 
 	var btn: Button = Button.new()
-	btn.text = "突破网关  ·  开始最终决战"
+	btn.text = Locale.t(&"inter_boss_btn")
 	btn.custom_minimum_size = Vector2(0, 44)
 	_style_action_button(btn, Scope.AMBER, Scope.AMBER)
 	var btns: Array[Button] = [btn]
