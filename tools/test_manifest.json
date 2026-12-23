@@ -99,6 +99,15 @@
       "description": "六种二阶形态真实武器 Boss 专项夹具与 UI 生命周期冒烟"
     },
     {
+      "name": "verify_settings_i18n",
+      "script": "res://tests/verify_settings_i18n.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 120,
+      "seeds": [],
+      "description": "统一设置面板、6 总线音频路由/静音、user://settings.cfg 持久化与中英双语切换验证（headless 53 项断言）"
+    },
+    {
       "name": "verify_m32_natural_full_run_hammer",
       "script": "res://tests/verify_m32_natural_full_run.gd",
       "category": "gate",
