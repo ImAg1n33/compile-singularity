@@ -348,7 +348,10 @@ func _process(delta: float) -> void:
 			var ev: Dictionary = _late_events[i]
 			if wave_elapsed >= float(ev["time"]):
 				_late_events.remove_at(i)
+				var before := _pending_spawns.size()
 				_trigger_late_event(ev)
+				if _pending_spawns.size() > before:
+					SignalBus.formation_queued.emit(wave_index, ev["kind"], wave_elapsed)
 
 	queue_redraw()
 
@@ -411,6 +414,8 @@ func _process(delta: float) -> void:
 				var batch: int = mini(_spawn_rng.randi_range(min_batch, max_batch), allowed)
 				for i in range(batch):
 					_queue_spawn(_pick_enemy_data_by_port(), false)
+				if wave_index == 4 or wave_index == 5:
+					SignalBus.formation_queued.emit(wave_index, &"regular", wave_elapsed)
 			var base_interval: float = lerpf(EARLY_SPAWN_INTERVAL, 0.85, ramp)
 			_timer = maxf(base_interval / maxf(rate_mult, 0.7), 0.55)
 

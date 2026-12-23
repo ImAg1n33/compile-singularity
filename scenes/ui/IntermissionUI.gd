@@ -327,6 +327,7 @@ func _show_patch_step(cleared_wave: int) -> void:
 
 
 func _show_port_step() -> void:
+	AudioManager.music.choose_port()
 	_clear_cards()
 	_step_opened_msec = Time.get_ticks_msec()
 	_refresh_summary()

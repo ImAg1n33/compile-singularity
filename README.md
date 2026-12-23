@@ -2,7 +2,7 @@
 
 > 一款基于 **Godot 4.2.2（GDScript）** 开发的 2D 俯视角波次生存肉鸽游戏，并配套了一套面向 **Coding Agent / 游戏引擎评测** 的可复现自动化验证流水线（Python 标准库批量运行器 + 防假通过判定 + Docker Linux 跨平台对比 + 窗口截图与 A-B-B-A 性能基准）。
 
-- **版本状态**：当前为 `v0.9-m3-baseline`（M3 核心玩法与双端 `18/18` 自动化门禁里程碑版本）；UI 视觉与原创音乐正在重制中，正式试玩包与演示视频将于视听升级后发布。
+- **版本状态**：以 `v0.9-m3-baseline` 为玩法基线。示波器分支已接入「柔核霓虹」动态配乐。主菜单和暂停页都能单独开关 BGM，拖动刻度或用方向键调整音量。
 - **引擎版本**：Godot `4.2.2.stable.official.15073afe3`（桌面默认 Forward Plus；Web 导出使用 GL Compatibility，**推荐优先下载 Windows 版体验完整 HDR 辉光，Web 版定位为快速预览**）
 - **开发方式**：**Coding Agent 负责编码，本人负责需求拆解、验收条件设计与结果审核**
 
@@ -29,7 +29,7 @@
 - **6 波单局结构 + 10 枚固件补丁 + 生态选门**：
   - Wave 1–5（时长 `35/45/50/55/60s`，同屏上限 `25/35/45/55/70`）→ 波次间先选补丁（`P01`～`P10`）再选下一波生态端口（三色配比与词条）
   - Wave 6：**核心杀毒网关 Boss**（HP `2200`，P1/P2/P3 三阶段：白金环形弹幕、3 条交叉红色扫描激光、冲锋、收缩防火墙与三色护卫小队召唤）
-- **零外部素材依赖**：全部几何图形与粒子由 `Polygon2D`/`Line2D`/`CPUParticles2D` + `hit_flash.gdshader` + `WorldEnvironment` Glow 实现，游戏自带程序化音效，并支持[按文件名替换 OGG / WAV](assets/audio/README.md)。
+- **视听**：游戏自带程序化音效，支持[按文件名替换 OGG / WAV](assets/audio/README.md)。[动态配乐](tools/music/README.md)从合成器工程直接导出为 Ogg Vorbis，跟随刷怪、Boss 阶段、整备步骤和奇点超频切换声部。
 
 ---
 
@@ -56,7 +56,7 @@
 
 ```text
 res://
-├── autoload/        # SignalBus.gd（事件总线）、GameState.gd（状态/形态/补丁/波次）、AudioManager.gd（程序化音效）
+├── autoload/        # SignalBus.gd、GameState.gd、AudioManager.gd、MusicDirector.gd
 ├── resources/       # EnemyData / EvolutionFormData / PatchData / PortNodeData 及对应 .tres 配置
 ├── scenes/
 │   ├── main/        # Main.tscn、ArenaBackground.gd、ScreenShakeCamera.gd、TestSpawner.gd

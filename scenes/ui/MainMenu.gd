@@ -13,6 +13,7 @@ var _focus_request_id: int = 0
 
 
 func _ready() -> void:
+	AudioManager.music.menu()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	_setup_styles()

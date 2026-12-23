@@ -1,4 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/MusicControl.gd" id="3_music"]
 
 [ext_resource type="Script" path="res://scenes/ui/MainMenu.gd" id="1_menu"]
 
@@ -93,9 +95,16 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "退出游戏"
 
+[node name="MusicControl" type="HBoxContainer" parent="Center/MainVBox"]
+offset_left = 84.0
+offset_top = 606.0
+offset_right = 554.0
+offset_bottom = 640.0
+script = ExtResource("3_music")
+
 [node name="ControlLabel" type="Label" parent="Center/MainVBox"]
 offset_left = 84.0
-offset_top = 620.0
+offset_top = 652.0
 theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.7)
 theme_override_font_sizes/font_size = 16
 text = "WASD / 方向键移动     自动射击     ESC 暂停     F1 重开"

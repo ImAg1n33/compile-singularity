@@ -13,6 +13,8 @@ const FIRE := [&"shoot_blank", &"shoot_red", &"shoot_blue", &"shoot_purple", &"b
 const DEBOUNCE := [&"hit", &"player_hit", &"pickup", &"shield_block", &"enemy_die", &"virus_pop"]
 
 var is_muted := false
+var music := preload("res://autoload/MusicDirector.gd").new()
+var _external_results: Array[StringName] = []
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
 var _last_play_ms: Dictionary = {}
@@ -20,6 +22,8 @@ var _last_play_ms: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	music.name = "MusicDirector"
+	add_child(music)
 	_init_pool(WEAPON, 8)
 	_init_pool(EXPLOSION, EXPLOSION_LIMIT)
 	_init_pool(UI, 5)
@@ -52,6 +56,8 @@ func _build_sfx_bank() -> void:
 	for key: StringName in keys:
 		var stem := "explosion" if key == &"explode" else String(key)
 		var external := _load_sound(stem)
+		if external != null and key in [&"victory", &"defeat"]:
+			_external_results.append(key)
 		_streams[key] = external if external != null else synth.build(key)
 
 
@@ -112,6 +118,13 @@ func _balance_explosions() -> void:
 
 
 func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float = -6.0) -> void:
+	# End the battle transport even while muted. A user result sample takes
+	# precedence over the music cue, never play both melodies.
+	if sfx_name in [&"victory", &"defeat"]:
+		var use_music := sfx_name not in _external_results
+		music.finish(sfx_name, use_music)
+		if use_music:
+			return
 	if is_muted or not _streams.has(sfx_name):
 		return
 	var bus := _bus_for(sfx_name)
@@ -141,6 +154,11 @@ func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float =
 		player.play()
 		if bus == EXPLOSION:
 			_balance_explosions()
+			music.duck(3.0, 0.16)
+		elif sfx_name == &"boss_laser_warn":
+			music.duck(5.5, 0.25)
+		elif sfx_name == &"boss_laser_fire":
+			music.duck(3.0, 0.18)
 		return
 
 

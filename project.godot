@@ -14,6 +14,11 @@ config/name="Codename: Compile Singularity"
 run/main_scene="res://scenes/ui/MainMenu.tscn"
 config/features=PackedStringArray("4.2", "Forward Plus")
 
+[audio]
+
+driver/mix_rate.web=44100
+driver/output_latency.web=80
+
 [autoload]
 
 SignalBus="*res://autoload/SignalBus.gd"

@@ -1,4 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/MusicControl.gd" id="2_music"]
 
 [ext_resource type="Script" path="res://scenes/ui/PauseMenu.gd" id="1_pause"]
 
@@ -65,6 +67,10 @@ theme_override_colors/font_color = Color(0.76, 0.94, 0.86, 1)
 theme_override_font_sizes/font_size = 14
 text = "已安装补丁：无"
 autowrap_mode = 2
+
+[node name="MusicControl" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+script = ExtResource("2_music")
 
 [node name="ButtonsRow" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2

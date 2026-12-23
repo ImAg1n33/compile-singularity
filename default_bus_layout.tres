@@ -1,4 +1,8 @@
-[gd_resource type="AudioBusLayout" load_steps=5 format=3]
+[gd_resource type="AudioBusLayout" load_steps=6 format=3]
+
+[sub_resource type="AudioEffectLowPassFilter" id="LowPass_Music"]
+cutoff_hz = 19000.0
+resonance = 0.2
 
 [sub_resource type="AudioEffectLimiter" id="AudioEffectLimiter_dhdms"]
 ceiling_db = -1.5
@@ -52,3 +56,5 @@ bus/4/mute = false
 bus/4/bypass_fx = false
 bus/4/volume_db = 0.0
 bus/4/send = &"Master"
+bus/4/effect/0/effect = SubResource("LowPass_Music")
+bus/4/effect/0/enabled = true
