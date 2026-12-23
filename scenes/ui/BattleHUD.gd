@@ -24,6 +24,7 @@ var _boss_phase: int = 1
 var _boss_dock: int = BOSS_DOCK_BOTTOM
 var _boss_dock_cooldown: float = 0.0
 var _focus_request_id: int = 0
+var _overlay_anim_t: float = 0.0
 
 @onready var coordinates: Label = $Root/Coordinates
 var _last_position := Vector2i.ZERO
@@ -64,11 +65,15 @@ var _last_position := Vector2i.ZERO
 
 @onready var patches_label: Label = $Root/PatchesLabel
 @onready var game_over_overlay: ColorRect = $Root/GameOverOverlay
+@onready var game_over_vbox: VBoxContainer = $Root/GameOverOverlay/CenterBox/GameOverVBox
+@onready var defeat_wave: Control = $Root/GameOverOverlay/CenterBox/GameOverVBox/DefeatWave
 @onready var game_over_stats: Label = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverStats
 @onready var game_over_patches: Label = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverPatches
 @onready var go_retry_btn: Button = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons/RetryBtn
 @onready var go_menu_btn: Button = $Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons/MenuBtn
 @onready var victory_overlay: ColorRect = $Root/VictoryOverlay
+@onready var victory_vbox: VBoxContainer = $Root/VictoryOverlay/CenterBox/VictoryVBox
+@onready var victory_wave: Control = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryWave
 @onready var victory_stats: Label = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryStats
 @onready var victory_patches: Label = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryPatches
 @onready var vic_retry_btn: Button = $Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryButtons/RetryBtn
@@ -252,6 +257,15 @@ func _process(delta: float) -> void:
 	if boss_panel.visible:
 		_update_boss_panel_dodge()
 
+	if game_over_overlay.visible or victory_overlay.visible:
+		_overlay_anim_t += delta
+		if victory_overlay.visible:
+			victory_wave.queue_redraw()
+			victory_overlay.queue_redraw()
+		if game_over_overlay.visible:
+			defeat_wave.queue_redraw()
+			game_over_overlay.queue_redraw()
+
 	if _banner_active:
 		var elapsed: float = float(Time.get_ticks_usec() - _banner_start_usec) / 1_000_000.0
 		if elapsed < 0.16:
@@ -297,6 +311,86 @@ func _setup_styles() -> void:
 	overload_value.add_theme_color_override("font_color", Scope.AMBER)
 	shield_label.add_theme_color_override("font_color", Scope.CYAN)
 	boss_name_label.add_theme_color_override("font_color", Scope.AMBER)
+
+	# Result overlays: unify buttons & oscilloscope frame / waveforms.
+	game_over_overlay.draw.connect(_draw_result_frame.bind(game_over_overlay, game_over_vbox, Scope.RED))
+	victory_overlay.draw.connect(_draw_result_frame.bind(victory_overlay, victory_vbox, Scope.AMBER))
+	defeat_wave.draw.connect(_draw_defeat_wave)
+	victory_wave.draw.connect(_draw_victory_wave)
+	var btn_normal := StyleBoxFlat.new()
+	btn_normal.bg_color = Scope.GLASS
+	btn_normal.border_color = Scope.SCALE
+	btn_normal.set_border_width_all(1)
+	var btn_active := StyleBoxFlat.new()
+	btn_active.bg_color = Scope.WHITE
+	for btn: Button in [go_retry_btn, go_menu_btn, vic_retry_btn, vic_menu_btn]:
+		btn.focus_mode = Control.FOCUS_ALL
+		btn.add_theme_stylebox_override("normal", btn_normal)
+		btn.add_theme_color_override("font_color", Scope.WHITE)
+		for state in ["hover", "pressed", "focus", "hover_pressed"]:
+			btn.add_theme_stylebox_override(state, btn_active)
+			btn.add_theme_color_override("font_" + state + "_color", Scope.GLASS)
+		btn.mouse_entered.connect(btn.grab_focus)
+
+
+func _draw_result_frame(overlay_ctrl: ColorRect, box: VBoxContainer, accent: Color) -> void:
+	Scope.brackets(overlay_ctrl, overlay_ctrl.size, Vector2(126, 70))
+	var card_rect := box.get_global_rect().grow_individual(34.0, 26.0, 34.0, 28.0)
+	card_rect.position -= overlay_ctrl.global_position
+	overlay_ctrl.draw_rect(card_rect, Scope.GLASS, true)
+	overlay_ctrl.draw_rect(card_rect, Scope.SCALE, false, 1.0)
+	overlay_ctrl.draw_line(card_rect.position, Vector2(card_rect.end.x, card_rect.position.y), accent, 2.5)
+
+
+func _draw_wave_box(c: Control) -> Rect2:
+	var r := Rect2(Vector2.ZERO, c.size)
+	c.draw_rect(r, Color(0.018, 0.036, 0.032, 1.0), true)
+	c.draw_rect(r, Scope.SCALE, false, 1.0)
+	var mid_y: float = r.size.y * 0.5
+	c.draw_line(Vector2(0.0, mid_y), Vector2(r.size.x, mid_y), Color(Scope.SCALE, 0.55), 1.0)
+	var steps: int = 12
+	for i in range(1, steps):
+		var tx: float = r.size.x * float(i) / float(steps)
+		c.draw_line(Vector2(tx, 0.0), Vector2(tx, r.size.y), Color(Scope.GRID, 0.65), 1.0)
+		c.draw_line(Vector2(tx, mid_y - 4.0), Vector2(tx, mid_y + 4.0), Color(Scope.SCALE, 0.7), 1.0)
+	return r
+
+
+func _draw_victory_wave() -> void:
+	var r := _draw_wave_box(victory_wave)
+	var mid_y: float = r.size.y * 0.5
+	var samples: int = 120
+	var primary := PackedVector2Array()
+	var secondary := PackedVector2Array()
+	for i in range(samples + 1):
+		var u: float = float(i) / float(samples)
+		var x: float = u * r.size.x
+		var env: float = sin(u * PI) * 0.85 + 0.15
+		var ph: float = u * TAU * 4.0 - _overlay_anim_t * 3.2
+		primary.append(Vector2(x, mid_y - sin(ph) * 22.0 * env))
+		secondary.append(Vector2(x, mid_y - sin(ph * 2.0 + 0.4) * 9.0 * env))
+	victory_wave.draw_polyline(secondary, Color(Scope.CYAN, 0.52), 1.3, true)
+	victory_wave.draw_polyline(primary, Scope.AMBER, 2.2, true)
+	victory_wave.draw_string(Scope.FONT, Vector2(10.0, 16.0), "SYNC LOCK  ·  PHASE 0.0°", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Scope.AMBER, 0.85))
+
+
+func _draw_defeat_wave() -> void:
+	var r := _draw_wave_box(defeat_wave)
+	var mid_y: float = r.size.y * 0.5
+	var collapse: float = clampf(_overlay_anim_t / 0.75, 0.0, 1.0)
+	var amp: float = lerpf(24.0, 0.0, collapse * collapse)
+	var samples: int = 120
+	var pts := PackedVector2Array()
+	for i in range(samples + 1):
+		var u: float = float(i) / float(samples)
+		var x: float = u * r.size.x
+		var noise: float = sin(u * 47.0 + _overlay_anim_t * 28.0) * 0.55 + sin(u * 113.0 - _overlay_anim_t * 41.0) * 0.45
+		var glitch: float = 0.0
+		if collapse >= 0.99 and sin(_overlay_anim_t * 9.0) > 0.94 and absf(u - 0.52) < 0.04:
+			glitch = 5.0 * sin(u * 90.0)
+		pts.append(Vector2(x, mid_y + noise * amp + glitch))
+	defeat_wave.draw_polyline(pts, Color(Scope.RED, 0.92), 2.1, true)
+	defeat_wave.draw_string(Scope.FONT, Vector2(10.0, 16.0), "CARRIER LOST  ·  0.00 V", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(Scope.RED, 0.85))
 
 
 func _style_bar(bar: ProgressBar, ink: Color) -> void:
@@ -680,9 +774,12 @@ func _on_player_died() -> void:
 	boss_panel.visible = false
 	tutorial_panel.visible = false
 	_tutorial_hidden_by_occlusion = false
+	_overlay_anim_t = 0.0
 	game_over_overlay.visible = true
 	game_over_stats.text = _build_result_text()
 	game_over_patches.text = _build_patches_text()
+	game_over_overlay.queue_redraw()
+	defeat_wave.queue_redraw()
 	_request_focus(go_retry_btn)
 
 
@@ -690,7 +787,10 @@ func _on_game_victory() -> void:
 	boss_panel.visible = false
 	tutorial_panel.visible = false
 	_tutorial_hidden_by_occlusion = false
+	_overlay_anim_t = 0.0
 	victory_overlay.visible = true
 	victory_stats.text = _build_result_text()
 	victory_patches.text = _build_patches_text()
+	victory_overlay.queue_redraw()
+	victory_wave.queue_redraw()
 	_request_focus(vic_retry_btn)

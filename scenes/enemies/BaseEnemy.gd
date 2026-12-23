@@ -22,7 +22,7 @@ const TRACER_MIN_DIST: float = 240.0
 const TRACER_MAX_DIST: float = 320.0
 const TRACER_RETREAT_MAX_SPEED: float = 110.0
 const TRACER_FIRE_INTERVAL: float = 2.8
-const TRACER_TELEGRAPH_TIME: float = 0.2
+const TRACER_TELEGRAPH_TIME: float = 0.25
 const TRACER_BULLET_SPEED: float = 175.0
 
 const WORM_FUSE_TRIGGER_DIST: float = 50.0
@@ -646,32 +646,63 @@ func _draw() -> void:
 	if _bowling_active:
 		draw_arc(Vector2.ZERO, body_radius + 6.0, 0.0, TAU, 18, Color(Scope.RED, 0.9), 3.0, true)
 
-	# 红·防火墙：蓄力红色虚线冲锋预警线
+	# 红·防火墙：加粗高亮红色虚线冲锋预警轨 + 本体脉冲闪烁
 	if data.color_type == GameState.CodeColor.RED and _brute_state == BruteState.TELEGRAPH:
 		var progress: float = 1.0 - clampf(_state_timer / BRUTE_TELEGRAPH_TIME, 0.0, 1.0)
-		var warn_col: Color = Color(Scope.RED, lerpf(0.55, 1.0, progress))
+		var blink_r: float = 0.5 + 0.5 * sin(progress * TAU * 4.5)
+		var warn_col: Color = Color(Scope.RED, lerpf(0.72, 1.0, progress))
+		var hot_col: Color = Color("#FFF4D6", 0.45 + 0.45 * progress)
+		var perp: Vector2 = _charge_dir.orthogonal()
 		var start_p: Vector2 = _charge_dir * (body_radius + 4.0)
-		var dash_len: float = 14.0
-		var gap_len: float = 10.0
+		var dash_len: float = 16.0
+		var gap_len: float = 9.0
 		var cursor: float = 0.0
 		while cursor < BRUTE_DASH_LINE_LEN:
 			var seg_end: float = minf(cursor + dash_len, BRUTE_DASH_LINE_LEN)
-			draw_line(start_p + _charge_dir * cursor, start_p + _charge_dir * seg_end, warn_col, lerpf(2.2, 4.0, progress), true)
+			var p0: Vector2 = start_p + _charge_dir * cursor
+			var p1: Vector2 = start_p + _charge_dir * seg_end
+			draw_line(p0, p1, warn_col, lerpf(3.2, 5.8, progress), true)
+			draw_line(p0, p1, hot_col, 1.8, true)
 			cursor += dash_len + gap_len
-		var ring_r: float = lerpf(body_radius * 2.0, body_radius * 1.1, progress)
-		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, warn_col, 2.0, true)
+		var chev_d: float = 55.0
+		while chev_d < BRUTE_DASH_LINE_LEN - 10.0:
+			var cp: Vector2 = start_p + _charge_dir * chev_d
+			draw_polyline(PackedVector2Array([cp - _charge_dir * 8.0 + perp * 8.0, cp, cp - _charge_dir * 8.0 - perp * 8.0]), warn_col, 2.4, true)
+			chev_d += 70.0
+		var pulse_s: float = body_radius * 0.78
+		draw_rect(Rect2(Vector2(-pulse_s, -pulse_s), Vector2(pulse_s * 2.0, pulse_s * 2.0)), Color("#FF5A36", 0.25 + 0.55 * blink_r), true)
+		var inner_s: float = pulse_s * 0.48
+		draw_rect(Rect2(Vector2(-inner_s, -inner_s), Vector2(inner_s * 2.0, inner_s * 2.0)), Color("#FFF4D6", 0.30 + 0.50 * blink_r), true)
+		var ring_r: float = lerpf(body_radius * 2.05, body_radius * 1.12, progress)
+		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, warn_col, 2.4, true)
 
-	# 蓝·追踪探针：开火前 0.2s 闪亮提示
+	# 蓝·追踪探针：开火前 0.25s 尖端收缩聚能闪点
 	if data.color_type == GameState.CodeColor.BLUE and _is_tracer_charging:
-		var muzzle: Vector2 = Vector2.from_angle(visual_root.rotation) * (body_radius * 1.35)
-		draw_circle(muzzle, 5.5, Scope.CYAN)
+		var charge_t: float = 1.0 - clampf(_fire_timer / TRACER_TELEGRAPH_TIME, 0.0, 1.0)
+		var aim_dir: Vector2 = Vector2.from_angle(visual_root.rotation)
+		var muzzle: Vector2 = aim_dir * (body_radius * 1.38)
+		var lock_r: float = lerpf(16.0, 5.0, charge_t)
+		draw_arc(muzzle, lock_r, 0.0, TAU, 20, Color("#FF5A36", lerpf(0.55, 1.0, charge_t)), 2.0, true)
+		for k in 4:
+			var tv: Vector2 = Vector2.from_angle(visual_root.rotation + float(k) * PI * 0.5 + PI * 0.25)
+			draw_line(muzzle + tv * (lock_r + 5.0), muzzle + tv * maxf(lock_r - 2.0, 2.0), Color("#FFF4D6", 0.85), 1.6, true)
+		draw_circle(muzzle, lerpf(2.8, 6.2, charge_t), Color("#FF5A36", 0.92))
+		draw_circle(muzzle, lerpf(1.4, 3.4, charge_t), Color("#FFF4D6", 1.0))
 
-	# 紫·自爆蠕虫：自爆预警圈
+	# 紫·自爆蠕虫：0.4s 虚线爆炸半径警戒圈与急促闪烁核心
 	if data.color_type == GameState.CodeColor.PURPLE and _worm_fusing:
 		var wp: float = 1.0 - clampf(_worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
+		var strobe: float = 0.5 + 0.5 * sin(wp * TAU * 5.0)
 		var blast_r: float = WORM_BLAST_RADIUS * (1.3 if is_elite else 1.0)
-		draw_arc(Vector2.ZERO, blast_r, 0.0, TAU, 28, Color(Scope.VIOLET, lerpf(0.35, 0.95, wp)), 2.2, true)
-		draw_circle(Vector2.ZERO, blast_r * wp, Color(Scope.VIOLET, 0.16))
+		draw_circle(Vector2.ZERO, blast_r * wp, Color(Scope.RED, 0.14 + 0.14 * wp))
+		var segs: int = 20
+		var seg_step: float = TAU / float(segs)
+		for s in segs:
+			var a0: float = float(s) * seg_step
+			var a1: float = a0 + seg_step * 0.62
+			var dash_col: Color = Color("#FF4D5A", 0.75 + 0.25 * strobe) if (s % 2 == 0) else Color("#FFF4D6", 0.85 * strobe)
+			draw_arc(Vector2.ZERO, blast_r, a0, a1, 4, dash_col, 2.6, true)
+		draw_circle(Vector2.ZERO, lerpf(6.0, 11.5, wp), Color("#FFF4D6", 0.55 + 0.45 * strobe))
 
 	# 受伤后显示细长血条
 	if (_hurt_bar_timer > 0.0 or is_elite) and hp < max_hp:

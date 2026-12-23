@@ -18,6 +18,14 @@ func _ready() -> void:
 	set_process(DisplayServer.get_name() != "headless")
 
 
+func sync_stroke() -> void:
+	if line == null:
+		return
+	stroke = line.points
+	if line.closed and not stroke.is_empty():
+		stroke.append(stroke[0])
+
+
 func _process(_delta: float) -> void:
 	if not has_trail and global_transform == previous and previous == older:
 		return

@@ -16,7 +16,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.04, 0.08, 0.78)
+color = Color(0.027451, 0.0509804, 0.0470588, 0.86)
 
 [node name="Center" type="CenterContainer" parent="Overlay"]
 layout_mode = 1
@@ -36,34 +36,34 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
-theme_override_font_sizes/font_size = 28
-text = ">> 系统已暂停（Esc 继续）"
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 1)
+theme_override_font_sizes/font_size = 26
+text = "系统已暂停  ·  ESC 继续"
 horizontal_alignment = 1
 
 [node name="FormLabel" type="Label" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 1)
 theme_override_font_sizes/font_size = 18
 text = "当前形态：[0阶] 空白核心"
 
 [node name="FormDescLabel" type="Label" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.84, 0.96, 1)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.78)
 theme_override_font_sizes/font_size = 14
 text = "全自动锁定最近目标，高速预判直线数据包。"
 autowrap_mode = 2
 
 [node name="StateLabel" type="Label" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
+theme_override_colors/font_color = Color(0.968627, 0.788235, 0.360784, 1)
 theme_override_font_sizes/font_size = 14
 text = "HP: 100/100   |   过载护盾: 0"
 
 [node name="PatchesLabel" type="Label" parent="Overlay/Center/Panel/VBox"]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.94, 0.86, 1)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.76)
 theme_override_font_sizes/font_size = 14
 text = "已安装补丁：无"
 autowrap_mode = 2

@@ -469,7 +469,7 @@ func get_form_description(form_id: StringName) -> String:
 		&"red_t2":
 			return "血量+40、范围+50%，360°环形重斩（可消弹）+贴身反伤，每击杀15敌回1HP。"
 		&"blue_t2":
-			return "移速+30%、暴击+25%，无限穿透高频狙击激光，移动留下霓虹残影。"
+			return "移速+30%、暴击+25%，无限穿透高频狙击激光，移动留下示波残影。"
 		&"purple_t2":
 			return "爆炸范围+35%，病毒爆炸自动传染并孵化友方紫色追踪自爆虫。"
 		&"red_blue_t2":
@@ -494,13 +494,13 @@ func get_patches_summary_lines() -> Array[String]:
 
 func roll_port_choices(next_wave_index: int, count: int = 3) -> Array[PortNodeData]:
 	var presets: Array[Dictionary] = [
-		{"name": "赤红防火墙扇区", "r": 0.7, "b": 0.3, "p": 0.0, "danger": "警告", "mult": 1.08},
+		{"name": "赤红截断扇区", "r": 0.7, "b": 0.3, "p": 0.0, "danger": "警告", "mult": 1.08},
 		{"name": "赤红纯度主干", "r": 1.0, "b": 0.0, "p": 0.0, "danger": "高危", "mult": 1.18},
 		{"name": "幽蓝探针矩阵", "r": 0.0, "b": 0.7, "p": 0.3, "danger": "警告", "mult": 1.08},
-		{"name": "幽蓝极速信道", "r": 0.0, "b": 1.0, "p": 0.0, "danger": "高危", "mult": 1.16},
-		{"name": "剧紫蠕虫巢穴", "r": 0.0, "b": 0.0, "p": 1.0, "danger": "高危", "mult": 1.22},
-		{"name": "红紫爆裂回廊", "r": 0.55, "b": 0.0, "p": 0.45, "danger": "警告", "mult": 1.12},
-		{"name": "蓝紫棱镜缓存", "r": 0.0, "b": 0.5, "p": 0.5, "danger": "警告", "mult": 1.1},
+		{"name": "幽蓝相干信道", "r": 0.0, "b": 1.0, "p": 0.0, "danger": "高危", "mult": 1.16},
+		{"name": "剧紫注入巢区", "r": 0.0, "b": 0.0, "p": 1.0, "danger": "高危", "mult": 1.22},
+		{"name": "红紫击穿回廊", "r": 0.55, "b": 0.0, "p": 0.45, "danger": "警告", "mult": 1.12},
+		{"name": "蓝紫分频缓存", "r": 0.0, "b": 0.5, "p": 0.5, "danger": "警告", "mult": 1.1},
 		{"name": "均衡混合端口", "r": 0.34, "b": 0.33, "p": 0.33, "danger": "安全", "mult": 1.0},
 	]
 	var affixes: Array[Dictionary] = [

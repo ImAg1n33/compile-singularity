@@ -43,8 +43,12 @@ func _ready() -> void:
 	_readout.add_theme_font_size_override("font_size", 17)
 	add_child(_readout)
 	_music.settings_changed.connect(_update)
-	AudioManager.mute_changed.connect(_master_changed)
 	_update()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_music) and _music.settings_changed.is_connected(_update):
+		_music.settings_changed.disconnect(_update)
 
 
 func _end_drag(changed: bool) -> void:
@@ -67,15 +71,11 @@ func _toggle_mute() -> void:
 	AudioManager.play_sfx(&"ui_click")
 
 
-func _master_changed(_muted: bool) -> void:
-	_update()
-
-
 func _update() -> void:
 	var off := _music.muted or _music.volume == 0
 	_toggle.text = "BGM  关" if off else "BGM  开"
 	_readout.text = "%d%%" % _music.volume
-	_readout.add_theme_color_override("font_color", Scope.AMBER if off or AudioManager.is_muted else Scope.WHITE)
+	_readout.add_theme_color_override("font_color", Scope.AMBER if off else Scope.WHITE)
 	_level.set_value_no_signal(_music.volume)
 	_level.queue_redraw()
 
@@ -83,7 +83,7 @@ func _update() -> void:
 func _draw_scale() -> void:
 	var step := _level.size.x / 20.0
 	var mid := floorf(_level.size.y * 0.5)
-	var ink := Scope.SCALE if _music.muted or AudioManager.is_muted else Scope.CYAN
+	var ink := Scope.SCALE if (_music.muted or _music.volume == 0) else Scope.CYAN
 	for i in 20:
 		var x := roundf(step * i)
 		_level.draw_rect(Rect2(x, mid - 5, floorf(step) - 2, 10), ink if i * 5 < _level.value else Scope.GRID)

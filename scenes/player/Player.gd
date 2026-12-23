@@ -1,6 +1,7 @@
 extends CharacterBody2D
 
 const Scope := preload("res://scenes/ui/Scope.gd")
+const DataFragmentScript := preload("res://scenes/objects/DataFragment.gd")
 
 const HIT_FLASH_SHADER: Shader = preload("res://assets/shaders/hit_flash.gdshader")
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
@@ -197,6 +198,7 @@ func _process(delta: float) -> void:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0 and _flash_material != null:
 			_flash_material.set_shader_parameter(&"flash_amount", 0.0)
+			_flash_material.set_shader_parameter(&"flash_color", Scope.WHITE)
 
 	if is_combat_active():
 		if _blue_haste_buff_timer > 0.0:
@@ -251,7 +253,7 @@ func _process(delta: float) -> void:
 				core_fill.rotation = 0.0
 
 	if _invuln_timer > 0.0:
-		visual_root.modulate.a = 0.82 if sin(Time.get_ticks_msec() * 0.04) < 0.0 else 1.0
+		visual_root.modulate.a = 0.38 if sin(Time.get_ticks_msec() * 0.045) < 0.0 else 1.0
 	else:
 		visual_root.modulate.a = 1.0
 
@@ -380,8 +382,14 @@ func _draw_preview_dashed_line(a: Vector2, b: Vector2, col: Color, width: float)
 		cursor += dash + gap
 
 
-func _draw_preview_shape_marker(pos: Vector2, _c_type: int, col: Color, r: float) -> void:
-	Scope.reticle(_chain_preview_drawer, pos, r + 3, col, PI / 4)
+func _draw_preview_shape_marker(pos: Vector2, c_type: int, col: Color, r: float) -> void:
+	var pts: PackedVector2Array = DataFragmentScript.shape_points(c_type, r)
+	var line_pts: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		line_pts.append(pos + p)
+	if not line_pts.is_empty():
+		line_pts.append(line_pts[0])
+		_chain_preview_drawer.draw_polyline(line_pts, col, 1.6, true)
 
 
 func _update_targeted_fragment() -> bool:
@@ -705,11 +713,12 @@ func take_damage(amount: float) -> void:
 
 	hp = maxf(hp - remaining, 0.0)
 	_invuln_timer = INVULN_DURATION
-	_flash_timer = 0.09
+	_flash_timer = 0.12
 	if _flash_material != null:
+		_flash_material.set_shader_parameter(&"flash_color", Scope.RED)
 		_flash_material.set_shader_parameter(&"flash_amount", 1.0)
-	AudioManager.play_sfx(&"player_hit", randf_range(0.92, 1.08), -3.5)
-	SignalBus.camera_shake_requested.emit(7.5)
+	AudioManager.play_sfx(&"player_hit", randf_range(0.95, 1.05), -2.0)
+	SignalBus.camera_shake_requested.emit(9.5)
 	SignalBus.player_hp_changed.emit(hp, max_hp)
 	_apply_hurt_knockback(GameState.COLOR_WHITE, HURT_KNOCKBACK_RADIUS)
 

@@ -6,6 +6,7 @@ const HIT_FLASH_SHADER: Shader = preload("res://assets/shaders/hit_flash.gdshade
 const ENEMY_BULLET_SCENE: PackedScene = preload("res://scenes/enemies/EnemyBullet.tscn")
 const BOSS_LASER_SCENE: PackedScene = preload("res://scenes/enemies/BossLaserHazard.tscn")
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
+const FRAGMENT_SCENE: PackedScene = preload("res://scenes/objects/DataFragment.tscn")
 
 const COLOR_PLATINUM: Color = Scope.WHITE
 const COLOR_GOLD: Color = Scope.AMBER
@@ -60,6 +61,10 @@ var _player_ref: Node2D = null
 var _spawner_ref: Node = null
 var _projectiles_container: Node = null
 var _vfx_container: Node = null
+var _fragments_container: Node = null
+var _next_shed_ratio: float = 0.90
+var _shed_color_cursor: int = 0
+var _shed_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 @onready var visual_root: Node2D = $VisualRoot
 @onready var outer_ring: Line2D = $VisualRoot/OuterRing
@@ -78,6 +83,8 @@ func _ready() -> void:
 	_spawner_ref = get_tree().get_first_node_in_group(&"spawner")
 	_projectiles_container = get_tree().get_first_node_in_group(&"projectiles_container")
 	_vfx_container = get_tree().get_first_node_in_group(&"vfx_container")
+	_fragments_container = get_tree().get_first_node_in_group(&"fragments_container")
+	_shed_rng.seed = 60601
 
 	_flash_material = ShaderMaterial.new()
 	_flash_material.shader = HIT_FLASH_SHADER
@@ -183,6 +190,8 @@ func take_damage(amount: float, knockback: Vector2 = Vector2.ZERO, source: Strin
 	AudioManager.play_sfx(&"hit", randf_range(0.75, 0.95), -9.0)
 
 	_check_phase_transition()
+	if hp > 0.0:
+		_check_hp_fragment_shed()
 	SignalBus.boss_hp_changed.emit(hp, max_hp, phase)
 
 	if hp <= 0.0:
@@ -198,6 +207,7 @@ func _check_phase_transition() -> void:
 		new_phase = 2
 
 	if new_phase > phase:
+		var crossed_phases: int = new_phase - phase
 		phase = new_phase
 		if phase == 3:
 			_firewall_active = true
@@ -206,6 +216,54 @@ func _check_phase_transition() -> void:
 		SignalBus.camera_shake_requested.emit(11.0 if phase == 2 else 14.0)
 		SignalBus.boss_phase_changed.emit(phase)
 		_spawn_boss_phase_vfx(COLOR_GOLD if phase == 2 else COLOR_DANGER)
+		if hp > 0.0:
+			for _i in range(crossed_phases):
+				_shed_boss_fragments(1, true)
+
+
+func _check_hp_fragment_shed() -> void:
+	var ratio: float = hp / maxf(max_hp, 1.0)
+	while _next_shed_ratio >= 0.099 and ratio <= _next_shed_ratio:
+		_shed_boss_fragments(4, false)
+		_next_shed_ratio -= 0.10
+
+
+func _shed_boss_fragments(count: int, large: bool) -> void:
+	if _fragments_container == null or not is_instance_valid(_fragments_container):
+		_fragments_container = get_tree().get_first_node_in_group(&"fragments_container")
+	if _fragments_container == null or not is_instance_valid(_fragments_container):
+		return
+	var palette: Array[int] = [GameState.CodeColor.RED, GameState.CodeColor.BLUE, GameState.CodeColor.PURPLE]
+	var safe_half: Vector2 = GameState.ARENA_HALF_SIZE * (1.0 - _firewall_inset) - Vector2(68.0, 68.0)
+	var base_ang: float = _shed_rng.randf() * TAU
+	var colors: Array[int] = []
+	if large:
+		colors.append(palette[_shed_color_cursor % 3])
+		_shed_color_cursor += 1
+	else:
+		colors = [GameState.CodeColor.RED, GameState.CodeColor.BLUE, GameState.CodeColor.PURPLE, palette[_shed_color_cursor % 3]]
+		_shed_color_cursor += 1
+
+	for i in range(mini(count, colors.size())):
+		var dir: Vector2
+		if large and _player_ref != null and is_instance_valid(_player_ref):
+			var to_p: Vector2 = _player_ref.global_position - global_position
+			var aim_ang: float = to_p.angle() if to_p.length_squared() > 1.0 else base_ang
+			dir = Vector2.from_angle(aim_ang + _shed_rng.randf_range(-0.9, 0.9))
+		else:
+			var ang: float = base_ang + TAU * float(i) / float(maxi(count, 1)) + _shed_rng.randf_range(-0.22, 0.22)
+			dir = Vector2.from_angle(ang)
+		var spawn_world: Vector2 = global_position + dir * (body_radius + 10.0)
+		spawn_world.x = clampf(spawn_world.x, -safe_half.x, safe_half.x)
+		spawn_world.y = clampf(spawn_world.y, -safe_half.y, safe_half.y)
+		var frag: Node2D = FRAGMENT_SCENE.instantiate() as Node2D
+		# Origin safety: position in container-local coordinates BEFORE add_child().
+		if _fragments_container is Node2D:
+			frag.position = (_fragments_container as Node2D).to_local(spawn_world)
+		else:
+			frag.position = spawn_world
+		_fragments_container.add_child(frag)
+		frag.call(&"setup", colors[i], 5 if large else 1, dir, large)
 
 
 func _physics_process(delta: float) -> void:
@@ -398,6 +456,8 @@ func _ensure_refs() -> void:
 		_projectiles_container = get_tree().get_first_node_in_group(&"projectiles_container")
 	if _vfx_container == null or not is_instance_valid(_vfx_container):
 		_vfx_container = get_tree().get_first_node_in_group(&"vfx_container")
+	if _fragments_container == null or not is_instance_valid(_fragments_container):
+		_fragments_container = get_tree().get_first_node_in_group(&"fragments_container")
 
 
 func _spawn_boss_phase_vfx(color: Color) -> void:

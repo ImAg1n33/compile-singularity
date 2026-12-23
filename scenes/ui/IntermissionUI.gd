@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const Scope := preload("res://scenes/ui/Scope.gd")
 const INPUT_GUARD_MS: int = 180
 
 var _next_wave_index: int = 2
@@ -20,22 +21,32 @@ var _step_consumed: bool = false
 func _ready() -> void:
 	overlay.visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	overlay.draw.connect(_draw_scope_frame)
 	var sum_sb: StyleBoxFlat = StyleBoxFlat.new()
-	sum_sb.bg_color = Color(0.05, 0.08, 0.14, 0.92)
-	sum_sb.border_color = Color(0.26, 0.56, 0.88, 0.65)
+	sum_sb.bg_color = Scope.GLASS
+	sum_sb.border_color = Scope.SCALE
 	sum_sb.border_width_left = 1
 	sum_sb.border_width_right = 1
-	sum_sb.border_width_top = 1
+	sum_sb.border_width_top = 2
 	sum_sb.border_width_bottom = 1
-	sum_sb.corner_radius_top_left = 6
-	sum_sb.corner_radius_top_right = 6
-	sum_sb.corner_radius_bottom_left = 6
-	sum_sb.corner_radius_bottom_right = 6
-	sum_sb.content_margin_left = 16
-	sum_sb.content_margin_right = 16
-	sum_sb.content_margin_top = 8
-	sum_sb.content_margin_bottom = 8
+	sum_sb.content_margin_left = 18
+	sum_sb.content_margin_right = 18
+	sum_sb.content_margin_top = 10
+	sum_sb.content_margin_bottom = 10
 	summary_panel.add_theme_stylebox_override("panel", sum_sb)
+
+
+func _draw_scope_frame() -> void:
+	var sz: Vector2 = overlay.size
+	Scope.brackets(overlay, sz, Vector2(126, 70))
+	for edge_y in [42.0, sz.y - 42.0]:
+		overlay.draw_line(Vector2(180.0, edge_y), Vector2(sz.x - 180.0, edge_y), Color(Scope.SCALE, 0.7))
+		var ticks: int = maxi(int((sz.x - 360.0) / 24.0), 1)
+		for i in range(ticks + 1):
+			var tx: float = 180.0 + float(i) * 24.0
+			var th: float = 7.0 if (i % 5 == 0) else 3.0
+			var dir_y: float = 1.0 if edge_y < sz.y * 0.5 else -1.0
+			overlay.draw_line(Vector2(tx, edge_y), Vector2(tx, edge_y + dir_y * th), Color(Scope.SCALE, 0.7))
 
 
 func _exit_tree() -> void:
@@ -83,23 +94,8 @@ func _disable_all_step_buttons(buttons: Array[Button]) -> void:
 			b.disabled = true
 
 
-# Keep the established weapon callsigns beside the new protocol names in the route preview.
-const WEAPON_NAMES := {
-	&"red_t2": "过载巨像",
-	&"blue_t2": "幽灵射线",
-	&"purple_t2": "瘟疫母巢",
-	&"red_blue_t2": "暗影血刃",
-	&"red_purple_t2": "爆裂重锤",
-	&"blue_purple_t2": "裂变棱镜",
-}
-
-
 func _route_name(form: EvolutionFormData) -> String:
-	if form == null:
-		return "?"
-	if WEAPON_NAMES.has(form.form_id):
-		return "%s（%s）" % [form.display_name, WEAPON_NAMES[form.form_id]]
-	return form.display_name
+	return form.display_name if form != null else "?"
 
 
 func _refresh_summary() -> void:
@@ -131,7 +127,7 @@ func _refresh_summary() -> void:
 		var r_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.RED)
 		var b_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.BLUE)
 		var p_f: EvolutionFormData = GameState.preview_form_for_color(GameState.CodeColor.PURPLE)
-		var label_prefix: String = "二阶（武器）" if GameState.current_tier == 1 else "一阶去向"
+		var label_prefix: String = "二阶去向" if GameState.current_tier == 1 else "一阶去向"
 		var line2: String = "%s  红→%s    蓝→%s    紫→%s" % [
 			label_prefix,
 			_route_name(r_f),
@@ -184,50 +180,39 @@ func _build_patch_dynamic_desc(patch: PatchData) -> String:
 	return base
 
 
-func _make_card_style(border_col: Color) -> StyleBoxFlat:
+func _make_card_style(accent_col: Color) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.16, 0.94)
-	sb.border_color = border_col
-	sb.border_width_left = 2
-	sb.border_width_right = 2
-	sb.border_width_top = 4
-	sb.border_width_bottom = 2
-	sb.corner_radius_top_left = 6
-	sb.corner_radius_top_right = 6
-	sb.corner_radius_bottom_left = 6
-	sb.corner_radius_bottom_right = 6
-	sb.content_margin_left = 15
-	sb.content_margin_right = 15
-	sb.content_margin_top = 15
-	sb.content_margin_bottom = 15
+	sb.bg_color = Scope.GLASS
+	sb.border_color = Color(accent_col, 0.85)
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 2
+	sb.border_width_bottom = 1
+	sb.content_margin_left = 16
+	sb.content_margin_right = 16
+	sb.content_margin_top = 16
+	sb.content_margin_bottom = 16
 	return sb
 
 
-func _style_action_button(btn: Button, accent: Color) -> void:
+func _style_action_button(btn: Button, accent: Color, active_fill: Color = Scope.WHITE) -> void:
 	var normal: StyleBoxFlat = StyleBoxFlat.new()
-	normal.bg_color = Color(0.09, 0.14, 0.24, 0.94)
-	normal.border_color = Color(accent.r, accent.g, accent.b, 0.7)
+	normal.bg_color = Scope.GLASS
+	normal.border_color = Color(accent, 0.78)
 	normal.border_width_left = 1
 	normal.border_width_right = 1
 	normal.border_width_top = 1
 	normal.border_width_bottom = 1
-	normal.corner_radius_top_left = 4
-	normal.corner_radius_top_right = 4
-	normal.corner_radius_bottom_left = 4
-	normal.corner_radius_bottom_right = 4
 
-	var focus_sb: StyleBoxFlat = normal.duplicate() as StyleBoxFlat
-	focus_sb.bg_color = Color(0.14, 0.26, 0.4, 0.98)
-	focus_sb.border_color = Color("#FFD166")
-	focus_sb.border_width_left = 3
-	focus_sb.border_width_right = 3
-	focus_sb.border_width_top = 3
-	focus_sb.border_width_bottom = 3
+	var focus_sb: StyleBoxFlat = StyleBoxFlat.new()
+	focus_sb.bg_color = active_fill
 
 	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", focus_sb)
-	btn.add_theme_stylebox_override("focus", focus_sb)
-	btn.add_theme_stylebox_override("pressed", focus_sb)
+	btn.add_theme_color_override("font_color", Scope.WHITE)
+	for state in ["hover", "focus", "pressed", "hover_pressed"]:
+		btn.add_theme_stylebox_override(state, focus_sb)
+		btn.add_theme_color_override("font_" + state + "_color", Scope.GLASS)
+	btn.mouse_entered.connect(btn.grab_focus)
 
 
 func _wire_horizontal_focus(buttons: Array[Button]) -> void:
@@ -256,33 +241,34 @@ func _show_patch_step(cleared_wave: int) -> void:
 	_clear_cards()
 	_step_opened_msec = Time.get_ticks_msec()
 	_refresh_summary()
-	title_label.text = ">> WAVE %d CLEARED · 选择底层固件补丁" % cleared_wave
-	title_label.add_theme_color_override("font_color", Color("#7BFFB2"))
-	subtitle_label.text = "步骤 1 / 2：从 %d 枚补丁中选择 1 枚编译装入（方向键切换 / Enter 确认）" % _patch_choices.size()
+	title_label.text = "WAVE %d 已清除  ·  编译底层固件补丁" % cleared_wave
+	title_label.add_theme_color_override("font_color", Scope.WHITE)
+	subtitle_label.text = "步骤 1 / 2  ·  从 %d 枚补丁中选择 1 枚装入（方向键切换 / Enter 确认）" % _patch_choices.size()
 
 	var is_four: bool = _patch_choices.size() >= 4
 	var card_w: float = 228.0 if is_four else 260.0
 	var buttons: Array[Button] = []
 
 	for patch in _patch_choices:
+		var accent := Scope.trace_color(patch.accent_color)
 		var card: PanelContainer = PanelContainer.new()
 		card.custom_minimum_size = Vector2(card_w, 255)
-		card.add_theme_stylebox_override("panel", _make_card_style(patch.accent_color))
+		card.add_theme_stylebox_override("panel", _make_card_style(accent))
 
 		var vbox: VBoxContainer = VBoxContainer.new()
 		vbox.add_theme_constant_override("separation", 10)
 		card.add_child(vbox)
 
 		var id_lbl: Label = Label.new()
-		id_lbl.text = "%s · %s" % [String(patch.patch_id), patch.tag]
+		id_lbl.text = "%s  ·  %s" % [String(patch.patch_id), patch.tag]
 		id_lbl.add_theme_font_size_override("font_size", 13)
-		id_lbl.add_theme_color_override("font_color", patch.accent_color)
+		id_lbl.add_theme_color_override("font_color", accent)
 		vbox.add_child(id_lbl)
 
 		var name_lbl: Label = Label.new()
 		name_lbl.text = patch.display_name
 		name_lbl.add_theme_font_size_override("font_size", 19)
-		name_lbl.add_theme_color_override("font_color", GameState.COLOR_WHITE)
+		name_lbl.add_theme_color_override("font_color", Scope.WHITE)
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(name_lbl)
 
@@ -294,13 +280,13 @@ func _show_patch_step(cleared_wave: int) -> void:
 			else:
 				st_lbl.text = "已安装 ×%d（可叠加）" % stack_cnt
 			st_lbl.add_theme_font_size_override("font_size", 12)
-			st_lbl.add_theme_color_override("font_color", Color("#FFD166"))
+			st_lbl.add_theme_color_override("font_color", Scope.AMBER)
 			vbox.add_child(st_lbl)
 
 		var desc_lbl: Label = Label.new()
 		desc_lbl.text = _build_patch_dynamic_desc(patch)
 		desc_lbl.add_theme_font_size_override("font_size", 13)
-		desc_lbl.add_theme_color_override("font_color", Color("#C4D6F0"))
+		desc_lbl.add_theme_color_override("font_color", Color(Scope.WHITE, 0.78))
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vbox.add_child(desc_lbl)
@@ -308,7 +294,7 @@ func _show_patch_step(cleared_wave: int) -> void:
 		var btn: Button = Button.new()
 		btn.text = "编译安装"
 		btn.custom_minimum_size = Vector2(0, 38)
-		_style_action_button(btn, patch.accent_color)
+		_style_action_button(btn, accent)
 		btn.pressed.connect(func() -> void:
 			if _is_input_locked() or _step_consumed:
 				return
@@ -335,17 +321,17 @@ func _show_port_step() -> void:
 		_show_boss_port_step()
 		return
 
-	title_label.text = ">> 选择下一波生态端口（WAVE %d）" % _next_wave_index
-	title_label.add_theme_color_override("font_color", GameState.COLOR_BLUE)
-	subtitle_label.text = "步骤 2 / 2：自主决定下一波敌人色系配比与风险词条（方向键切换 / Enter 确认）"
+	title_label.text = "选择下一波生态端口  ·  WAVE %d" % _next_wave_index
+	title_label.add_theme_color_override("font_color", Scope.CYAN)
+	subtitle_label.text = "步骤 2 / 2  ·  决定下一波通道配比与风险词条（方向键切换 / Enter 确认）"
 
 	var buttons: Array[Button] = []
 	for port in _port_choices:
-		var danger_col: Color = Color("#7BFFB2")
+		var danger_col: Color = Scope.CYAN
 		if port.danger_level == "警告":
-			danger_col = Color("#FFD166")
+			danger_col = Scope.AMBER
 		elif port.danger_level == "高危":
-			danger_col = GameState.COLOR_RED
+			danger_col = Scope.RED
 
 		var card: PanelContainer = PanelContainer.new()
 		card.custom_minimum_size = Vector2(276, 275)
@@ -356,7 +342,7 @@ func _show_port_step() -> void:
 		card.add_child(vbox)
 
 		var danger_lbl: Label = Label.new()
-		danger_lbl.text = "[%s]" % port.danger_level
+		danger_lbl.text = "[ %s ]" % port.danger_level
 		danger_lbl.add_theme_font_size_override("font_size", 14)
 		danger_lbl.add_theme_color_override("font_color", danger_col)
 		vbox.add_child(danger_lbl)
@@ -364,59 +350,59 @@ func _show_port_step() -> void:
 		var name_lbl: Label = Label.new()
 		name_lbl.text = port.port_name
 		name_lbl.add_theme_font_size_override("font_size", 18)
-		name_lbl.add_theme_color_override("font_color", GameState.COLOR_WHITE)
+		name_lbl.add_theme_color_override("font_color", Scope.WHITE)
 		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		vbox.add_child(name_lbl)
 
 		var ratio_lbl: Label = Label.new()
-		ratio_lbl.text = "红 %d%%  /  蓝 %d%%  /  紫 %d%%" % [
+		ratio_lbl.text = "CH-1 %d%%   /   CH-2 %d%%   /   CH-3 %d%%" % [
 			int(roundf(port.red_ratio * 100.0)),
 			int(roundf(port.blue_ratio * 100.0)),
 			int(roundf(port.purple_ratio * 100.0)),
 		]
-		ratio_lbl.add_theme_font_size_override("font_size", 13)
-		ratio_lbl.add_theme_color_override("font_color", Color("#C9DAEE"))
+		ratio_lbl.add_theme_font_size_override("font_size", 12)
+		ratio_lbl.add_theme_color_override("font_color", Color(Scope.WHITE, 0.78))
 		vbox.add_child(ratio_lbl)
 
 		var ratio_bar: HBoxContainer = HBoxContainer.new()
-		ratio_bar.custom_minimum_size = Vector2(0, 14)
-		ratio_bar.add_theme_constant_override("separation", 0)
+		ratio_bar.custom_minimum_size = Vector2(0, 12)
+		ratio_bar.add_theme_constant_override("separation", 2)
 		if port.red_ratio > 0.01:
 			var r_rect: ColorRect = ColorRect.new()
-			r_rect.color = GameState.COLOR_RED
+			r_rect.color = Scope.RED
 			r_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			r_rect.size_flags_stretch_ratio = port.red_ratio
 			ratio_bar.add_child(r_rect)
 		if port.blue_ratio > 0.01:
 			var b_rect: ColorRect = ColorRect.new()
-			b_rect.color = GameState.COLOR_BLUE
+			b_rect.color = Scope.CYAN
 			b_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b_rect.size_flags_stretch_ratio = port.blue_ratio
 			ratio_bar.add_child(b_rect)
 		if port.purple_ratio > 0.01:
 			var p_rect: ColorRect = ColorRect.new()
-			p_rect.color = GameState.COLOR_PURPLE
+			p_rect.color = Scope.VIOLET
 			p_rect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			p_rect.size_flags_stretch_ratio = port.purple_ratio
 			ratio_bar.add_child(p_rect)
 		vbox.add_child(ratio_bar)
 
 		var affix_title: Label = Label.new()
-		affix_title.text = "词条：%s" % port.affix_name
+		affix_title.text = "词条  ·  %s" % port.affix_name
 		affix_title.add_theme_font_size_override("font_size", 14)
-		affix_title.add_theme_color_override("font_color", Color("#FFD166"))
+		affix_title.add_theme_color_override("font_color", Scope.AMBER)
 		vbox.add_child(affix_title)
 
 		var affix_desc: Label = Label.new()
 		affix_desc.text = port.affix_desc
 		affix_desc.add_theme_font_size_override("font_size", 13)
-		affix_desc.add_theme_color_override("font_color", Color("#B9CAE6"))
+		affix_desc.add_theme_color_override("font_color", Color(Scope.WHITE, 0.74))
 		affix_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		affix_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		vbox.add_child(affix_desc)
 
 		var btn: Button = Button.new()
-		btn.text = "接入端口 · WAVE %d" % _next_wave_index
+		btn.text = "接入端口  ·  WAVE %d" % _next_wave_index
 		btn.custom_minimum_size = Vector2(0, 40)
 		_style_action_button(btn, danger_col)
 		btn.pressed.connect(func() -> void:
@@ -436,44 +422,44 @@ func _show_port_step() -> void:
 
 func _show_boss_port_step() -> void:
 	var boss_port: PortNodeData = GameState.make_boss_port()
-	title_label.text = ">> 最终入侵节点：核心杀毒网关 [BOSS]"
-	title_label.add_theme_color_override("font_color", GameState.COLOR_RED)
-	subtitle_label.text = "步骤 2 / 2：警告 — 检测到终局防护协议，无波次倒计时"
+	title_label.text = "终局入侵节点  ·  核心杀毒网关 [BOSS]"
+	title_label.add_theme_color_override("font_color", Scope.RED)
+	subtitle_label.text = "步骤 2 / 2  ·  警告：检测到终局防护协议，无波次倒计时"
 
 	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(460, 255)
-	card.add_theme_stylebox_override("panel", _make_card_style(Color("#FFD166")))
+	card.custom_minimum_size = Vector2(480, 260)
+	card.add_theme_stylebox_override("panel", _make_card_style(Scope.AMBER))
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
 	card.add_child(vbox)
 
 	var tag_lbl: Label = Label.new()
-	tag_lbl.text = "[终局警示 · WAVE 6 / 6]"
-	tag_lbl.add_theme_font_size_override("font_size", 15)
-	tag_lbl.add_theme_color_override("font_color", GameState.COLOR_RED)
+	tag_lbl.text = "[ 终局警示  ·  WAVE 6 / 6 ]"
+	tag_lbl.add_theme_font_size_override("font_size", 14)
+	tag_lbl.add_theme_color_override("font_color", Scope.RED)
 	tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(tag_lbl)
 
 	var name_lbl: Label = Label.new()
 	name_lbl.text = "核心杀毒网关"
 	name_lbl.add_theme_font_size_override("font_size", 26)
-	name_lbl.add_theme_color_override("font_color", Color("#FFD166"))
+	name_lbl.add_theme_color_override("font_color", Scope.AMBER)
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(name_lbl)
 
 	var desc_lbl: Label = Label.new()
-	desc_lbl.text = "三阶段机制循环：白金弹幕（可劈斩消弹） · 交叉激光（强制走位） · 防火墙收缩。\nBoss 定期召唤三色护卫，击杀掉落碎片可用于过载补给或连锁爆破 Boss。"
+	desc_lbl.text = "三阶段循环：白金弹幕（可劈斩消弹） · 交叉激光（强制走位） · 防火墙收缩。\nBoss 受击剥落碎片并定期召唤三色护卫，拾取可触发过载超频或就地爆破。"
 	desc_lbl.add_theme_font_size_override("font_size", 14)
-	desc_lbl.add_theme_color_override("font_color", Color("#D8E6FF"))
+	desc_lbl.add_theme_color_override("font_color", Color(Scope.WHITE, 0.85))
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(desc_lbl)
 
 	var btn: Button = Button.new()
-	btn.text = "突破网关 · 开始最终决战 [BOSS]"
+	btn.text = "突破网关  ·  开始最终决战"
 	btn.custom_minimum_size = Vector2(0, 44)
-	_style_action_button(btn, Color("#FFD166"))
+	_style_action_button(btn, Scope.AMBER, Scope.AMBER)
 	var btns: Array[Button] = [btn]
 	btn.pressed.connect(func() -> void:
 		if _is_input_locked() or _step_consumed:

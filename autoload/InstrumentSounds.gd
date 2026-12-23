@@ -18,7 +18,7 @@ const PULSES := {
 	&"hammer_slam": [0.212, 174.0, 68.0, 0.64, 0.26],
 	&"shield_block": [0.14, 566.0, 356.0, 0.38, 0.10],
 	&"singularity": [0.49, 112.0, 58.0, 0.59, 0.16],
-	&"boss_laser_warn": [0.208, 552.0, 824.0, 0.42, 0.025],
+	&"boss_laser_warn": [0.208, 552.0, 824.0, 0.62, 0.025],
 	&"boss_laser_fire": [0.38, 326.0, 90.0, 0.49, 0.22]
 }
 const SEQUENCES := {
@@ -39,6 +39,8 @@ func _init() -> void:
 func build(key: StringName) -> AudioStreamWAV:
 	if key == &"explode":
 		return _impact()
+	if key == &"player_hit":
+		return _player_hit()
 	if key == &"ui_click":
 		return _relay()
 	if SEQUENCES.has(key):
@@ -76,6 +78,31 @@ func _pulse(duration: float, start: float, end: float, level: float, texture: fl
 		var envelope := smoothstep(0.0, 0.0035, time) * pow(maxf(0.0, 1.0 - t), 1.7)
 		samples[i] = level * envelope * (body + transient)
 	return _render(samples, 2700.0)
+
+
+func _player_hit() -> AudioStreamWAV:
+	var duration := 0.24
+	var samples := PackedFloat32Array()
+	samples.resize(roundi(duration * RATE))
+	var phase := 0.0
+	for i in samples.size():
+		var t := float(i) / RATE
+		# Heavy low-end thump (155 -> 46 Hz) + short analog signal dropout/crackle.
+		var freq := 46.0 + 109.0 * exp(-t * 28.0)
+		phase += TAU * freq / RATE
+		var thump := 0.90 * sin(phase) * exp(-t * 10.5)
+		var sub := 0.35 * sin(phase * 0.5) * exp(-t * 9.0)
+		var glitch := 0.0
+		if t >= 0.002 and t <= 0.068:
+			var step_wave := signf(sin(TAU * (185.0 + 92.0 * floorf(t * 90.0)) * t))
+			var crackle := _noise.randf_range(-1.0, 1.0) * 0.55
+			glitch = (step_wave * 0.28 + crackle) * exp(-t * 26.0)
+		var raw := tanh((thump + sub + glitch) * 1.45)
+		# Brief analog carrier dropout notch (0.022s..0.030s) for unmistakable alert feel.
+		var dropout := 0.18 if (t >= 0.022 and t <= 0.030) else 1.0
+		var env := smoothstep(0.0, 0.0018, t) * minf(1.0, (duration - t) / 0.035)
+		samples[i] = raw * dropout * env
+	return _render(samples, 5200.0)
 
 
 func _impact() -> AudioStreamWAV:

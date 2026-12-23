@@ -64,7 +64,10 @@ var _bank_cache: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_bus = AudioServer.get_bus_index(BUS)
-	_filter = AudioServer.get_bus_effect(_bus, 0) as AudioEffectLowPassFilter
+	if _bus >= 0 and AudioServer.get_bus_effect_count(_bus) > 0:
+		_filter = AudioServer.get_bus_effect(_bus, 0) as AudioEffectLowPassFilter
+	else:
+		_filter = null
 	_cue = _voice()
 	var prefs := ConfigFile.new()
 	if prefs.load(SETTINGS) == OK:
@@ -110,6 +113,8 @@ func save_settings() -> void:
 
 
 func _apply_settings() -> void:
+	if _bus < 0:
+		return
 	AudioServer.set_bus_mute(_bus, muted or volume == 0)
 	AudioServer.set_bus_volume_db(_bus, linear_to_db(maxi(volume, 1) / 80.0) - _reduction)
 
@@ -118,7 +123,13 @@ func _stream(key: String, looping: bool) -> AudioStreamOggVorbis:
 	if not _bank_cache.has(key):
 		# Loop flags belong to this transport, not the global resource cache.
 		var path := "res://assets/audio/music/" + key + ".ogg"
+		if not ResourceLoader.exists(path, "AudioStream"):
+			push_warning("Missing music stream: " + path)
+			return null
 		var stream := ResourceLoader.load(path, "AudioStream", ResourceLoader.CACHE_MODE_IGNORE) as AudioStreamOggVorbis
+		if stream == null:
+			push_warning("Failed to load music stream: " + path)
+			return null
 		stream.loop = looping
 		_bank_cache[key] = stream
 	return _bank_cache[key]
@@ -145,10 +156,16 @@ func _switch(next: StringName) -> void:
 	# when a pattern becomes audible, including on a cold Web cache.
 	for key: String in BANKS[scene]:
 		var voice := _voice()
-		voice.stream = _stream(key, true)
+		var s := _stream(key, true)
+		if s == null:
+			voice.queue_free()
+			continue
+		voice.stream = s
 		_deck.voices.append(voice)
 		_deck.gains.append(0.0)
 		_deck.targets.append(0.0)
+	if _deck.voices.is_empty():
+		return
 	# Keep the mixer from consuming a block between the first and last start.
 	# All resource I/O and node setup must remain outside this critical section.
 	AudioServer.lock()
@@ -214,6 +231,8 @@ func _formation(index: int, kind: StringName, at: float) -> void:
 	# On the continuous plan, wait for the first actual batch in a window.
 	# Discard missed windows rather than replaying old accents after a cap.
 	if kind == &"regular":
+		if not LANDMARKS.has(index):
+			return
 		var marks: Array = LANDMARKS[index]
 		while _landmark < marks.size() and at - float(marks[_landmark]) >= 2.0:
 			_landmark += 1
@@ -249,21 +268,29 @@ func _formation(index: int, kind: StringName, at: float) -> void:
 
 
 func _sweep() -> void:
-	_cue.stream = _stream("sweep", false)
+	var s := _stream("sweep", false)
+	if s == null:
+		return
+	_cue.stream = s
 	_cue.volume_db = -19.0
 	_cue.play()
 
 
 func _arrange() -> void:
 	if scene == &"boss":
+		if _deck.targets.size() < 3:
+			return
 		# Let the firewall close before the final brass and gallop take over.
 		var drop := phase == 3 and _phase_age < 0.5
 		_deck.targets[0] = 0.38 if drop else 1.0
 		_deck.targets[1] = 0.0 if phase == 1 else (0.42 if drop else 1.0)
 		_deck.targets[2] = 1.0 if phase == 3 and not drop else 0.0
 		return
-	var drive: float = [0.35, 0.75, 0.92, 1.0, 1.0][wave - 1]
-	var lead: float = [0.0, 0.26, 0.66, 0.92, 1.0][wave - 1]
+	if _deck.targets.size() < 4:
+		return
+	var wi := clampi(wave - 1, 0, 4)
+	var drive: float = [0.35, 0.75, 0.92, 1.0, 1.0][wi]
+	var lead: float = [0.0, 0.26, 0.66, 0.92, 1.0][wi]
 	var surge := _accent if elapsed < _accent_end else 0.0
 	if wave == 4:
 		if elapsed >= 40.0 and elapsed < 44.0:
@@ -310,9 +337,11 @@ func _process(delta: float) -> void:
 	if not _pending.is_empty():
 		_result_delay -= dt
 		if _result_delay <= 0.0:
-			_cue.stream = _stream(_pending, false)
-			_cue.volume_db = -10.5
-			_cue.play()
+			var cue_stream := _stream(_pending, false)
+			if cue_stream != null:
+				_cue.stream = cue_stream
+				_cue.volume_db = -10.5
+				_cue.play()
 			_pending = &""
 	if scene == &"boss" and phase == 3 and not paused and _phase_age < 0.5:
 		_phase_age += delta
@@ -330,7 +359,8 @@ func _process(delta: float) -> void:
 	var target := (8.0 if paused else 0.0) + ducking
 	_reduction = move_toward(_reduction, target, dt * (360.0 if target > _reduction else 18.0))
 	var cutoff := 1300.0 if paused else (3200.0 if fighting and _low_hp else 19000.0)
-	_filter.cutoff_hz = lerpf(_filter.cutoff_hz, cutoff, 1.0 - exp(-dt * 16.0))
+	if _filter != null:
+		_filter.cutoff_hz = lerpf(_filter.cutoff_hz, cutoff, 1.0 - exp(-dt * 16.0))
 	_apply_settings()
 
 

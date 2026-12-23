@@ -375,7 +375,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.04, 0.08, 0.84)
+color = Color(0.027451, 0.0509804, 0.0470588, 0.90)
 
 [node name="CenterBox" type="CenterContainer" parent="Root/GameOverOverlay"]
 layout_mode = 1
@@ -386,20 +386,25 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="GameOverVBox" type="VBoxContainer" parent="Root/GameOverOverlay/CenterBox"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(580, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
+[node name="DefeatWave" type="Control" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
+custom_minimum_size = Vector2(540, 76)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="GameOverTitle" type="Label" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.180392, 0.329412, 1)
-theme_override_font_sizes/font_size = 36
-text = ">> CORE TERMINATED"
+theme_override_colors/font_color = Color(1, 0.301961, 0.352941, 1)
+theme_override_font_sizes/font_size = 32
+text = "核心信号中断  ·  连接终止"
 horizontal_alignment = 1
 
 [node name="GameOverStats" type="Label" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.92)
 theme_override_font_sizes/font_size = 16
 text = "波次: 1/6"
 horizontal_alignment = 1
@@ -407,7 +412,7 @@ autowrap_mode = 2
 
 [node name="GameOverPatches" type="Label" parent="Root/GameOverOverlay/CenterBox/GameOverVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.9, 1, 0.92)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.72)
 theme_override_font_sizes/font_size = 14
 text = "已装补丁：无"
 horizontal_alignment = 1
@@ -419,13 +424,15 @@ theme_override_constants/separation = 18
 alignment = 1
 
 [node name="RetryBtn" type="Button" parent="Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons"]
-custom_minimum_size = Vector2(150, 44)
+custom_minimum_size = Vector2(168, 46)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "再来一局"
 
 [node name="MenuBtn" type="Button" parent="Root/GameOverOverlay/CenterBox/GameOverVBox/GameOverButtons"]
-custom_minimum_size = Vector2(150, 44)
+custom_minimum_size = Vector2(168, 46)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "返回主菜单"
 
 [node name="VictoryOverlay" type="ColorRect" parent="Root"]
@@ -436,7 +443,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.05, 0.09, 0.86)
+color = Color(0.027451, 0.0509804, 0.0470588, 0.90)
 
 [node name="CenterBox" type="CenterContainer" parent="Root/VictoryOverlay"]
 layout_mode = 1
@@ -451,16 +458,21 @@ custom_minimum_size = Vector2(580, 0)
 layout_mode = 2
 theme_override_constants/separation = 14
 
+[node name="VictoryWave" type="Control" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
+custom_minimum_size = Vector2(540, 76)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="VictoryTitle" type="Label" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.819608, 0.4, 1)
-theme_override_font_sizes/font_size = 36
-text = ">> SINGULARITY ACHIEVED · 通关成功!"
+theme_override_colors/font_color = Color(0.968627, 0.788235, 0.360784, 1)
+theme_override_font_sizes/font_size = 32
+text = "奇点编译完成  ·  网关已突破"
 horizontal_alignment = 1
 
 [node name="VictoryStats" type="Label" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.964706, 1, 1)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.92)
 theme_override_font_sizes/font_size = 16
 text = "总时长: 00:00"
 horizontal_alignment = 1
@@ -468,7 +480,7 @@ autowrap_mode = 2
 
 [node name="VictoryPatches" type="Label" parent="Root/VictoryOverlay/CenterBox/VictoryVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.94, 0.86, 0.95)
+theme_override_colors/font_color = Color(0.9098, 1, 0.97255, 0.74)
 theme_override_font_sizes/font_size = 14
 text = "已装补丁：无"
 horizontal_alignment = 1
@@ -480,11 +492,13 @@ theme_override_constants/separation = 18
 alignment = 1
 
 [node name="RetryBtn" type="Button" parent="Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryButtons"]
-custom_minimum_size = Vector2(150, 44)
+custom_minimum_size = Vector2(168, 46)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "再来一局"
 
 [node name="MenuBtn" type="Button" parent="Root/VictoryOverlay/CenterBox/VictoryVBox/VictoryButtons"]
-custom_minimum_size = Vector2(150, 44)
+custom_minimum_size = Vector2(168, 46)
 layout_mode = 2
+theme_override_font_sizes/font_size = 18
 text = "返回主菜单"

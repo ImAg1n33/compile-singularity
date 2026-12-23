@@ -32,7 +32,7 @@ func setup(p_angles: Array[float], p_warn_time: float = 1.0, p_burn_time: float 
 	is_burning = false
 	_elapsed = 0.0
 	_did_burn_sfx = false
-	AudioManager.play_sfx(&"boss_laser_warn", 1.0, -4.5)
+	AudioManager.play_sfx(&"boss_laser_warn", 1.0, -3.5)
 	queue_redraw()
 
 
@@ -82,21 +82,30 @@ func _draw() -> void:
 
 	if not is_burning:
 		var frac: float = clampf(_elapsed / maxf(warn_time, 0.001), 0.0, 1.0)
-		var pulse_freq: float = lerpf(16.0, 38.0, frac)
+		var pulse_freq: float = lerpf(16.0, 54.0, frac * frac)
 		var blink: float = 0.5 + 0.5 * sin(_elapsed * pulse_freq)
-		var warn_col: Color = Color(Scope.RED, lerpf(0.38, 0.95, frac * 0.65 + blink * 0.35))
-		var width: float = lerpf(1.6, 3.0, frac)
-		var dash_len: float = 28.0
-		var gap_len: float = 18.0
+		var rail_col: Color = Color("#FF5A36", lerpf(0.35, 0.92, frac * 0.7 + blink * 0.3))
+		var axis_col: Color = Color("#FFF4D6", 0.92) if (frac > 0.65 and blink > 0.55) else Color(Scope.RED, lerpf(0.55, 1.0, frac * 0.65 + blink * 0.35))
+		var rail_w: float = lerpf(1.6, 3.0, frac)
+		var axis_w: float = lerpf(2.8, 5.0, frac)
+		var rail_offset: float = BEAM_HIT_HALF_WIDTH * 0.68
+		var dash_len: float = 26.0
+		var gap_len: float = 14.0
 		var step: float = dash_len + gap_len
 		for ang in angles:
 			var dir: Vector2 = Vector2.from_angle(ang)
+			var perp: Vector2 = dir.orthogonal()
 			var d: float = -BEAM_HALF_LENGTH
 			while d < BEAM_HALF_LENGTH:
 				var d_end: float = minf(d + dash_len, BEAM_HALF_LENGTH)
-				draw_line(dir * d, dir * d_end, warn_col, width, true)
+				draw_line(dir * d, dir * d_end, axis_col, axis_w, true)
+				draw_line(dir * d + perp * rail_offset, dir * d_end + perp * rail_offset, rail_col, rail_w, true)
+				draw_line(dir * d - perp * rail_offset, dir * d_end - perp * rail_offset, rail_col, rail_w, true)
 				d += step
-		draw_circle(Vector2.ZERO, lerpf(14.0, 26.0, frac), Color(Scope.RED, 0.16 + 0.2 * blink))
+		var ret_r: float = lerpf(40.0, 16.0, frac)
+		Scope.reticle(self, Vector2.ZERO, ret_r, axis_col, _elapsed * 3.0)
+		draw_circle(Vector2.ZERO, lerpf(10.0, 22.0, frac), Color("#FF5A36", 0.22 + 0.30 * blink))
+		draw_circle(Vector2.ZERO, lerpf(4.0, 9.0, frac), Color("#FFF4D6", 0.35 + 0.55 * blink))
 	else:
 		var burn_t: float = clampf((_elapsed - warn_time) / maxf(burn_time, 0.001), 0.0, 1.0)
 		var fade: float = 1.0 - pow(burn_t, 2.2)

@@ -10,7 +10,7 @@ const UI := &"SFX_UI"
 const EXPLOSION_LIMIT := 3
 const RETRIGGER_MS := 50
 const FIRE := [&"shoot_blank", &"shoot_red", &"shoot_blue", &"shoot_purple", &"boomerang", &"hammer_slam"]
-const DEBOUNCE := [&"hit", &"player_hit", &"pickup", &"shield_block", &"enemy_die", &"virus_pop"]
+const DEBOUNCE := [&"hit", &"pickup", &"shield_block", &"enemy_die", &"virus_pop"]
 
 var is_muted := false
 var music := preload("res://autoload/MusicDirector.gd").new()
@@ -82,7 +82,10 @@ func _load_sound(stem: String) -> AudioStream:
 
 func set_muted(muted: bool) -> void:
 	is_muted = muted
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Master"), muted)
+	for bus_name in [WEAPON, EXPLOSION, UI]:
+		var idx := AudioServer.get_bus_index(bus_name)
+		if idx >= 0:
+			AudioServer.set_bus_mute(idx, muted)
 	if muted:
 		for player in _players:
 			player.stop()
@@ -98,7 +101,7 @@ func toggle_mute() -> bool:
 func _bus_for(key: StringName) -> StringName:
 	if key in [&"explode", &"virus_pop", &"hammer_slam"]:
 		return EXPLOSION
-	if key in FIRE or key in [&"hit", &"enemy_die", &"player_hit", &"shield_block", &"boss_laser_fire"]:
+	if key in FIRE or key in [&"hit", &"enemy_die", &"shield_block", &"boss_laser_fire"]:
 		return WEAPON
 	return UI
 
@@ -141,7 +144,11 @@ func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float =
 			continue
 		_last_play_ms[key] = now
 		var gain := minf(volume_db, -8.0)
-		if is_shot:
+		if sfx_name == &"player_hit":
+			gain = clampf(volume_db, -12.0, -1.5)
+		elif sfx_name == &"boss_laser_warn":
+			gain = clampf(volume_db, -12.0, -3.0)
+		elif is_shot:
 			gain = clampf(volume_db - 8.0, -18.0, -14.0)
 		elif sfx_name in DEBOUNCE:
 			gain = minf(volume_db, -12.0)
@@ -155,8 +162,10 @@ func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float =
 		if bus == EXPLOSION:
 			_balance_explosions()
 			music.duck(3.0, 0.16)
+		elif sfx_name == &"player_hit":
+			music.duck(6.5, 0.26)
 		elif sfx_name == &"boss_laser_warn":
-			music.duck(5.5, 0.25)
+			music.duck(6.0, 0.28)
 		elif sfx_name == &"boss_laser_fire":
 			music.duck(3.0, 0.18)
 		return

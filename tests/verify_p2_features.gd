@@ -86,7 +86,7 @@ func _run_all_tests() -> void:
 	gs.set("is_intermission", true)
 	intermission_ui.call(&"_refresh_summary")
 	var sum_t1: String = String(intermission_ui.get_node("Overlay/Center/MainVBox/SummaryPanel/SummaryLabel").text)
-	_assert(sum_t1.contains("暗影血刃") and sum_t1.contains("幽灵射线") and sum_t1.contains("裂变棱镜"), "08: T1 summary shows 3 exact evolution outcomes")
+	_assert(sum_t1.contains("回环锯波") and sum_t1.contains("相干射线") and sum_t1.contains("谐波分频"), "08: T1 summary shows 3 exact evolution outcomes")
 
 	# Dynamic P08 & P04 max-tier descriptions
 	var p08: Resource = _find_patch(gs, &"P08")

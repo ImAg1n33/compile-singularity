@@ -37,6 +37,45 @@ var _active_tween: Tween = null
 var _player_ref: Node2D = null
 var _vfx_container: Node = null
 var _outline := Line2D.new()
+var _trail: ScopeTrail = null
+var _outline_color_type: int = -1
+
+
+static func shape_points(c_type: int, r: float = 8.0) -> PackedVector2Array:
+	match c_type:
+		GameState.CodeColor.RED:
+			var s: float = r * 0.96
+			return PackedVector2Array([
+				Vector2(-s, -0.48 * s),
+				Vector2(-0.48 * s, -s),
+				Vector2(0.48 * s, -s),
+				Vector2(s, -0.48 * s),
+				Vector2(s, 0.48 * s),
+				Vector2(0.48 * s, s),
+				Vector2(-0.48 * s, s),
+				Vector2(-s, 0.48 * s),
+			])
+		GameState.CodeColor.BLUE:
+			return PackedVector2Array([
+				Vector2(0.0, -r * 1.18),
+				Vector2(r * 0.80, 0.0),
+				Vector2(0.0, r * 1.18),
+				Vector2(-r * 0.80, 0.0),
+			])
+		_:
+			var hex: PackedVector2Array = PackedVector2Array()
+			for k in range(6):
+				hex.append(Vector2.from_angle(TAU * float(k) / 6.0 - PI / 6.0) * (r * 1.02))
+			return hex
+
+
+func _sync_outline_shape() -> void:
+	if _outline_color_type == color_type and not _outline.points.is_empty():
+		return
+	_outline_color_type = color_type
+	_outline.points = shape_points(color_type, 8.0)
+	if is_instance_valid(_trail):
+		_trail.sync_stroke()
 
 
 func _ready() -> void:
@@ -51,9 +90,11 @@ func _ready() -> void:
 	_outline.closed = true
 	_outline.antialiased = true
 	_outline.width = 1.8
-	_outline.points = PackedVector2Array([Vector2.UP * 8, Vector2.RIGHT * 8, Vector2.DOWN * 8, Vector2.LEFT * 8])
+	_outline.points = shape_points(color_type, 8.0)
+	_outline_color_type = color_type
 	add_child(_outline)
-	_outline.add_child(ScopeTrail.new())
+	_trail = ScopeTrail.new()
+	_outline.add_child(_trail)
 
 
 func _resolve_refs() -> void:
@@ -73,6 +114,7 @@ func setup(p_color_type: int, p_value: int, eject_dir: Vector2, p_is_large: bool
 	is_pickup_locked = true
 	_guard_timer = GUARD_DURATION
 	_life_timer = LIFETIME_TOTAL + GameState.get_fragment_lifetime_bonus()
+	_sync_outline_shape()
 
 	var dir: Vector2 = eject_dir.normalized() if eject_dir.length_squared() > 0.001 else Vector2.from_angle(randf() * TAU)
 	var dist: float = randf_range(38.0, 62.0)
@@ -386,12 +428,19 @@ func _draw() -> void:
 
 	var size_mult: float = 1.45 if is_large else 1.0
 	var ink := Scope.channel(color_type)
+	_sync_outline_shape()
 	_outline.default_color = ink
 	_outline.modulate.a = alpha
 	_outline.scale = Vector2.ONE * size_mult
 	draw_set_transform(Vector2.ZERO, 0, _outline.scale)
-	draw_colored_polygon(_outline.points, Color(ink, 0.12 * alpha))
-	draw_rect(Rect2(-1.7, -1.7, 3.4, 3.4), Color(ink, alpha))
+	draw_colored_polygon(_outline.points, Color(ink, 0.14 * alpha))
+	match color_type:
+		GameState.CodeColor.RED:
+			draw_rect(Rect2(-2.0, -2.0, 4.0, 4.0), Color(ink, alpha))
+		GameState.CodeColor.BLUE:
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -2.6), Vector2(1.9, 0), Vector2(0, 2.6), Vector2(-1.9, 0)]), Color(ink, alpha))
+		_:
+			draw_circle(Vector2.ZERO, 2.0, Color(ink, alpha))
 	draw_set_transform(Vector2.ZERO)
 	if is_primed:
 		draw_line(to_local(_prime_origin_global), Vector2.ZERO, Color(ink, 0.85), 2.5, true)
