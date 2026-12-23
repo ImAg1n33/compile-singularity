@@ -1,5 +1,7 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 
 var direction: Vector2 = Vector2.RIGHT
@@ -100,12 +102,12 @@ func _detonate_on(enemy: Node2D, hit_pos: Vector2) -> void:
 
 
 func _draw() -> void:
-	draw_line(Vector2(-24.0, 0.0), Vector2(-3.0, 0.0), Color(0.85, 0.25, 1.0, 0.65), 4.5, true)
+	draw_line(Vector2(-24.0, 0.0), Vector2(-3.0, 0.0), Color(Scope.VIOLET, 0.36), 4.5, true)
 	var pts: PackedVector2Array = PackedVector2Array([
 		Vector2(11.0, 0.0),
 		Vector2(-2.0, -6.5),
 		Vector2(-8.0, 0.0),
 		Vector2(-2.0, 6.5),
 	])
-	draw_colored_polygon(pts, Color(1.9, 0.45, 2.35, 1.0))
-	draw_circle(Vector2(2.0, 0.0), 3.0, Color(2.3, 2.1, 2.5, 1.0))
+	draw_colored_polygon(pts, Color(Scope.VIOLET, 0.95))
+	draw_circle(Vector2(2.0, 0.0), 3.0, Color(Scope.GLASS, 1.0))

@@ -215,7 +215,7 @@ func _run_visual_and_perf() -> void:
 	var b_s1: Vector2 = boss.get_global_transform_with_canvas().origin
 	print("[BOSS_AFTER_1280_ENTRY] boss=%s inside_vp=%s panel=%s dock=%d" % [str(b_s1), str(Rect2(Vector2.ZERO, root.get_visible_rect().size).has_point(b_s1)), str(hud.get_node("Root/BossPanel").get_global_rect()), int(hud.get("_boss_dock"))])
 
-	boss.call(&"take_damage", 800.0, Vector2.ZERO, &"test")
+	boss.call(&"take_damage", float(boss.get("max_hp")) * 0.36, Vector2.ZERO, &"test")
 	boss.call(&"_fire_crossing_lasers")
 	await _save_shot("after_boss_p2_1280.png")
 
@@ -269,7 +269,7 @@ func _run_visual_and_perf() -> void:
 	await _wait_frames(3)
 	await _save_shot("after_boss_corner_ur_1920.png")
 	boss.global_position = Vector2(0.0, -290.0)
-	boss.call(&"take_damage", 750.0, Vector2.ZERO, &"test")
+	boss.call(&"take_damage", float(boss.get("max_hp")) * 0.34, Vector2.ZERO, &"test")
 	boss.set("_firewall_inset", 0.18)
 	bus.boss_firewall_changed.emit(0.18)
 	await _save_shot("after_boss_p3_1920.png")

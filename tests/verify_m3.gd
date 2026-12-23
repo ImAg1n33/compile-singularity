@@ -128,7 +128,7 @@ func _run_all_tests() -> void:
 	_assert(int(game_state.get("max_chain_count")) >= 1, "GameState tracks max_chain_count")
 
 	# 6. P1 -> P2 (BossLaserHazard un-clearable) -> P3 (firewall shrinks to 0.18) + escorts
-	boss.call(&"take_damage", 750.0, Vector2.ZERO, &"test") # should drop into P2 (<70%%)
+	boss.call(&"take_damage", float(boss.get("max_hp")) * 0.34, Vector2.ZERO, &"test") # should drop into P2 (<70%%)
 	_assert(int(boss.get("phase")) == 2, "Boss transitioned to P2 (phase=%d)" % int(boss.get("phase")))
 	boss.call(&"_fire_crossing_lasers")
 	await process_frame
@@ -137,7 +137,7 @@ func _run_all_tests() -> void:
 	if not hazards.is_empty():
 		_assert(not hazards[0].is_in_group(&"enemy_bullets"), "BossLaserHazard NOT in enemy_bullets (un-clearable)")
 
-	boss.call(&"take_damage", 800.0, Vector2.ZERO, &"test") # should drop into P3 (<35%%)
+	boss.call(&"take_damage", float(boss.get("max_hp")) * 0.36, Vector2.ZERO, &"test") # should drop into P3 (<35%%)
 	_assert(int(boss.get("phase")) == 3, "Boss transitioned to P3 (phase=%d)" % int(boss.get("phase")))
 	for f in range(40):
 		await physics_frame

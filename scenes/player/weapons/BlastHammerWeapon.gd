@@ -112,6 +112,6 @@ func _draw() -> void:
 	for i in range(steps, -1, -1):
 		var frac: float = float(i) / float(steps)
 		pts.append(Vector2.from_angle(lerpf(start_a, end_a, frac)) * lerpf(outer_r * 0.94, inner_r, sin(frac * PI)))
-	draw_colored_polygon(pts, Color(1.85, 0.25, 1.4, fade * 0.4))
-	draw_arc(Vector2.ZERO, outer_r, start_a, end_a, 28, Color(2.2, 0.4, 1.7, fade * 0.96), lerpf(10.0, 2.5, t), true)
-	draw_arc(Vector2.ZERO, outer_r - 6.0, start_a + 0.06, end_a - 0.06, 24, Color(2.3, 1.9, 2.2, fade * 0.8), lerpf(3.2, 0.8, t), true)
+	draw_colored_polygon(pts, Color(Scope.VIOLET, fade * 0.12))
+	draw_arc(Vector2.ZERO, outer_r, start_a, end_a, 28, Color(Scope.VIOLET, fade * 0.85), lerpf(10.0, 2.5, t), true)
+	draw_arc(Vector2.ZERO, outer_r - 6.0, start_a + 0.06, end_a - 0.06, 24, Color(Scope.VIOLET, fade * 0.46), lerpf(3.2, 0.8, t), true)

@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_form_data")
 form_id = &"purple_t2"
-display_name = "极紫·瘟疫母巢"
+display_name = "极紫·递归虫群"
 tier = 2
 color_type = 3
 secondary_color_type = 0

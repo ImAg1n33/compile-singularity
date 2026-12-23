@@ -1,9 +1,11 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 var _elapsed: float = 0.0
 var _duration: float = 0.32
 var _max_radius: float = 90.0
-var _color: Color = Color("#FF2E54")
+var _color: Color = Scope.RED
 var _chain_count: int = 1
 var _mode: StringName = &"explosion"
 var _spark_angles: PackedFloat32Array = PackedFloat32Array()
@@ -31,7 +33,7 @@ func _spawn_particles(amount: int, speed_min: float, speed_max: float, lifetime:
 	p.damping_max = speed_max * 1.6
 	p.scale_amount_min = scale_min
 	p.scale_amount_max = scale_max
-	p.color = Color(color.r * 1.75, color.g * 1.75, color.b * 1.75, 0.95)
+	p.color = Color(Scope.trace_color(color), 0.6)
 	p.emitting = true
 	add_child(p)
 
@@ -39,7 +41,7 @@ func _spawn_particles(amount: int, speed_min: float, speed_max: float, lifetime:
 func setup(p_radius: float, p_color: Color, p_chain_count: int = 1) -> void:
 	_mode = &"explosion"
 	_max_radius = p_radius
-	_color = p_color
+	_color = Scope.trace_color(p_color)
 	_chain_count = p_chain_count
 	_duration = 0.36
 	_elapsed = 0.0
@@ -57,7 +59,7 @@ func setup(p_radius: float, p_color: Color, p_chain_count: int = 1) -> void:
 func setup_shockwave(p_radius: float, p_color: Color) -> void:
 	_mode = &"shockwave"
 	_max_radius = p_radius
-	_color = p_color
+	_color = Scope.trace_color(p_color)
 	_duration = 0.45
 	_elapsed = 0.0
 	queue_redraw()
@@ -66,7 +68,7 @@ func setup_shockwave(p_radius: float, p_color: Color) -> void:
 func setup_death_burst(p_color: Color, p_radius: float = 34.0) -> void:
 	_mode = &"death"
 	_max_radius = p_radius
-	_color = p_color
+	_color = Scope.trace_color(p_color)
 	_duration = 0.28
 	_elapsed = 0.0
 	_spark_angles.clear()
@@ -81,7 +83,7 @@ func setup_death_burst(p_color: Color, p_radius: float = 34.0) -> void:
 func setup_boss_phase(p_color: Color) -> void:
 	_mode = &"shockwave"
 	_max_radius = 290.0
-	_color = p_color
+	_color = Scope.trace_color(p_color)
 	_duration = 0.56
 	_elapsed = 0.0
 	_spawn_particles(32, 160.0, 480.0, 0.52, 4.0, 8.5, p_color)
@@ -92,7 +94,7 @@ func setup_line_pulse(p_from: Vector2, p_to: Vector2, p_color: Color, p_duration
 	_mode = &"line"
 	_p_from = to_local(p_from)
 	_p_to = to_local(p_to)
-	_color = p_color
+	_color = Scope.trace_color(p_color)
 	_duration = p_duration
 	_elapsed = 0.0
 	queue_redraw()
@@ -101,7 +103,7 @@ func setup_line_pulse(p_from: Vector2, p_to: Vector2, p_color: Color, p_duration
 func setup_floating_text(p_text: String, p_color: Color, p_duration: float = 0.65) -> void:
 	_mode = &"text"
 	_floating_text = p_text
-	_color = p_color
+	_color = Scope.trace_color(p_color)
 	_duration = p_duration
 	_elapsed = 0.0
 	queue_redraw()
@@ -122,24 +124,24 @@ func _draw() -> void:
 
 	match _mode:
 		&"explosion":
-			var hdr: Color = Color(_color.r * 1.9, _color.g * 1.9, _color.b * 1.9, fade)
+			var hdr: Color = Color(_color, fade * 0.82)
 			var inner_flash_alpha: float = maxf(0.0, 1.0 - t * 3.8)
 			if inner_flash_alpha > 0.0:
 				draw_circle(
 					Vector2.ZERO,
 					_max_radius * (0.28 + ease_out * 0.42),
-					Color(2.2, 2.2, 2.2, inner_flash_alpha * 0.52)
+					Color(_color, inner_flash_alpha * 0.10)
 				)
-			var fill_alpha: float = fade * 0.18
+			var fill_alpha: float = fade * 0.06
 			draw_circle(Vector2.ZERO, _max_radius * ease_out, Color(_color.r, _color.g, _color.b, fill_alpha))
-			draw_arc(Vector2.ZERO, _max_radius * ease_out, 0.0, TAU, 44, hdr, lerpf(6.0, 1.5, t), true)
+			draw_arc(Vector2.ZERO, _max_radius * ease_out, 0.0, TAU, 44, hdr, lerpf(3.2, 1.1, t), true)
 			draw_arc(
 				Vector2.ZERO,
 				_max_radius * ease_out * 0.72,
 				0.0,
 				TAU,
 				32,
-				Color(2.0, 2.0, 2.0, fade * 0.65),
+				Color(_color, fade * 0.35),
 				lerpf(2.5, 0.6, t),
 				true
 			)
@@ -148,32 +150,32 @@ func _draw() -> void:
 				var dir: Vector2 = Vector2.from_angle(ang)
 				var r0: float = _max_radius * ease_out * 0.42 * _spark_lengths[i]
 				var r1: float = _max_radius * (0.48 + ease_out * 0.68) * _spark_lengths[i]
-				draw_line(dir * r0, dir * r1, hdr, lerpf(3.2, 1.0, t), true)
+				draw_line(dir * r0, dir * r1, hdr, lerpf(2.0, 0.8, t), true)
 			if _chain_count >= 2:
 				var font: Font = ThemeDB.fallback_font
 				var label: String = "x%d!" % _chain_count
 				var pos: Vector2 = Vector2(-18.0, -28.0 - ease_out * 24.0)
 				var fsize: int = 18 + mini(_chain_count, 8)
-				draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize, Color(2.1, 2.1, 2.1, fade))
+				draw_string(font, pos, label, HORIZONTAL_ALIGNMENT_CENTER, -1, fsize, Color(Scope.WHITE, fade * 0.85))
 
 		&"shockwave":
 			var r: float = _max_radius * ease_out
-			var hdr_s: Color = Color(_color.r * 2.0, _color.g * 2.0, _color.b * 2.0, fade)
-			draw_circle(Vector2.ZERO, r, Color(_color.r, _color.g, _color.b, fade * 0.14))
-			draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, hdr_s, lerpf(9.0, 1.5, t), true)
+			var hdr_s: Color = Color(_color, fade * 0.82)
+			draw_circle(Vector2.ZERO, r, Color(_color.r, _color.g, _color.b, fade * 0.05))
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, hdr_s, lerpf(3.5, 1.2, t), true)
 			draw_arc(
 				Vector2.ZERO,
 				r * 0.84,
 				0.0,
 				TAU,
 				48,
-				Color(2.2, 2.2, 2.2, fade * 0.75),
+				Color(_color, fade * 0.4),
 				lerpf(3.5, 1.0, t),
 				true
 			)
 
 		&"death":
-			var hdr_d: Color = Color(_color.r * 1.7, _color.g * 1.7, _color.b * 1.7, fade)
+			var hdr_d: Color = Color(_color, fade * 0.82)
 			draw_arc(Vector2.ZERO, _max_radius * ease_out, 0.0, TAU, 24, hdr_d, lerpf(3.0, 0.8, t), true)
 			for i in range(_spark_angles.size()):
 				var dir_d: Vector2 = Vector2.from_angle(_spark_angles[i])
@@ -182,11 +184,11 @@ func _draw() -> void:
 				draw_line(p0, p1, hdr_d, lerpf(2.8, 0.8, t), true)
 
 		&"line":
-			var hdr_l: Color = Color(_color.r * 2.0, _color.g * 2.0, _color.b * 2.0, fade)
+			var hdr_l: Color = Color(_color, fade * 0.82)
 			draw_line(_p_from, _p_to, hdr_l, lerpf(5.0, 1.0, t), true)
-			draw_line(_p_from, _p_to, Color(2.2, 2.2, 2.2, fade * 0.9), lerpf(2.0, 0.5, t), true)
+			draw_line(_p_from, _p_to, Color(_color, fade * 0.65), lerpf(2.0, 0.5, t), true)
 
 		&"text":
 			var font_t: Font = ThemeDB.fallback_font
 			var text_pos: Vector2 = Vector2(-24.0, -ease_out * 28.0)
-			draw_string(font_t, text_pos, _floating_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(_color.r * 1.6, _color.g * 1.6, _color.b * 1.6, fade))
+			draw_string(font_t, text_pos, _floating_text, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(_color, fade * 0.82))

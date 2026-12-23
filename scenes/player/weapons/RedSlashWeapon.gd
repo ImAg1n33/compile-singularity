@@ -141,6 +141,6 @@ func _draw() -> void:
 		var r_here: float = lerpf(outer_r * 0.96, inner_r, taper)
 		pts.append(Vector2.from_angle(a_in) * r_here)
 
-	draw_colored_polygon(pts, Color(1.9, 0.25, 0.45, fade * 0.42))
-	draw_arc(Vector2.ZERO, outer_r, start_a, end_a, 28, Color(2.2, 0.5, 0.65, fade * 0.95), lerpf(7.0, 2.0, t), true)
-	draw_arc(Vector2.ZERO, outer_r - 5.0, start_a + 0.06, end_a - 0.06, 24, Color(2.2, 1.8, 1.8, fade * 0.8), lerpf(2.8, 0.8, t), true)
+	draw_colored_polygon(pts, Color(Scope.RED, fade * 0.12))
+	draw_arc(Vector2.ZERO, outer_r, start_a, end_a, 28, Color(Scope.RED, fade * 0.85), lerpf(7.0, 2.0, t), true)
+	draw_arc(Vector2.ZERO, outer_r - 5.0, start_a + 0.06, end_a - 0.06, 24, Color(Scope.RED, fade * 0.46), lerpf(2.8, 0.8, t), true)

@@ -1,5 +1,7 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 
 var velocity: Vector2 = Vector2.ZERO
@@ -148,12 +150,12 @@ func _draw() -> void:
 	var debris_count: int = get_tree().get_nodes_in_group(&"hammer_debris").size()
 	var dir: Vector2 = velocity.normalized() if velocity.length_squared() > 1.0 else Vector2.RIGHT
 	if debris_count <= 8:
-		draw_line(-dir * 32.0, Vector2.ZERO, Color(color.r * 1.4, color.g * 0.4, color.b * 1.4, 0.48), 8.0, true)
+		draw_line(-dir * 32.0, Vector2.ZERO, Color(Scope.VIOLET, 0.26), 8.0, true)
 	var s: float = debris_radius * 0.72
 	draw_set_transform(Vector2.ZERO, _spin, Vector2.ONE)
 	var pts: PackedVector2Array = PackedVector2Array([Vector2(-s, -s), Vector2(s, -s), Vector2(s, s), Vector2(-s, s)])
-	draw_colored_polygon(pts, Color(color.r * 0.5, color.g * 0.15, color.b * 0.45, 0.85))
+	draw_colored_polygon(pts, Color(Scope.RED, 0.12))
 	var line_pts: PackedVector2Array = pts.duplicate()
 	line_pts.append(pts[0])
-	draw_polyline(line_pts, Color(2.1, 0.35, 1.4, 0.95), 2.5, true)
+	draw_polyline(line_pts, Color(Scope.VIOLET, 0.95), 2.5, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 var _is_open: bool = false
 var _focus_request_id: int = 0
 
@@ -20,6 +22,7 @@ func _ready() -> void:
 	overlay.visible = false
 	_setup_styles()
 	resume_btn.pressed.connect(close_pause)
+	resume_btn.pressed.connect(AudioManager.play_sfx.bind(&"ui_click", 1.0, -10.0))
 	mute_btn.pressed.connect(_on_mute_pressed)
 	restart_btn.pressed.connect(_on_restart_pressed)
 	menu_btn.pressed.connect(_on_menu_pressed)
@@ -70,45 +73,41 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _setup_styles() -> void:
+	overlay.draw.connect(_draw_scope_frame)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.15, 0.95)
-	sb.border_color = Color("#00E5FF")
-	sb.border_width_left = 2
-	sb.border_width_right = 2
-	sb.border_width_top = 4
-	sb.border_width_bottom = 2
-	sb.corner_radius_top_left = 8
-	sb.corner_radius_top_right = 8
-	sb.corner_radius_bottom_left = 8
-	sb.corner_radius_bottom_right = 8
-	sb.content_margin_left = 26
-	sb.content_margin_right = 26
-	sb.content_margin_top = 22
-	sb.content_margin_bottom = 22
+	sb.bg_color = Scope.GLASS
+	sb.border_color = Scope.SCALE
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 2
+	sb.border_width_bottom = 1
+	sb.content_margin_left = 28
+	sb.content_margin_right = 28
+	sb.content_margin_top = 24
+	sb.content_margin_bottom = 24
 	panel.add_theme_stylebox_override("panel", sb)
-	for btn in [resume_btn, mute_btn, restart_btn, menu_btn]:
-		var b_sb: StyleBoxFlat = StyleBoxFlat.new()
-		b_sb.bg_color = Color(0.08, 0.13, 0.22, 0.94)
-		b_sb.border_color = Color(0.28, 0.65, 0.92, 0.68)
-		b_sb.border_width_left = 1
-		b_sb.border_width_right = 1
-		b_sb.border_width_top = 1
-		b_sb.border_width_bottom = 1
-		b_sb.corner_radius_top_left = 4
-		b_sb.corner_radius_top_right = 4
-		b_sb.corner_radius_bottom_left = 4
-		b_sb.corner_radius_bottom_right = 4
-		var b_focus: StyleBoxFlat = b_sb.duplicate() as StyleBoxFlat
-		b_focus.border_color = Color("#FFD166")
-		b_focus.border_width_left = 3
-		b_focus.border_width_right = 3
-		b_focus.border_width_top = 3
-		b_focus.border_width_bottom = 3
-		b_focus.bg_color = Color(0.14, 0.24, 0.38, 0.98)
+
+	var normal: StyleBoxFlat = StyleBoxFlat.new()
+	normal.bg_color = Scope.GLASS
+	normal.border_color = Scope.SCALE
+	normal.border_width_left = 1
+	normal.border_width_right = 1
+	normal.border_width_top = 1
+	normal.border_width_bottom = 1
+	var active: StyleBoxFlat = StyleBoxFlat.new()
+	active.bg_color = Scope.WHITE
+	for btn: Button in [resume_btn, mute_btn, restart_btn, menu_btn]:
 		btn.focus_mode = Control.FOCUS_ALL
-		btn.add_theme_stylebox_override("normal", b_sb)
-		btn.add_theme_stylebox_override("hover", b_focus)
-		btn.add_theme_stylebox_override("focus", b_focus)
+		btn.add_theme_stylebox_override("normal", normal)
+		btn.add_theme_color_override("font_color", Scope.WHITE)
+		for state in ["hover", "pressed", "focus", "hover_pressed"]:
+			btn.add_theme_stylebox_override(state, active)
+			btn.add_theme_color_override("font_" + state + "_color", Scope.GLASS)
+		btn.mouse_entered.connect(btn.grab_focus)
+
+
+func _draw_scope_frame() -> void:
+	Scope.brackets(overlay, overlay.size, Vector2(126, 70))
 
 
 func open_pause() -> void:
@@ -132,10 +131,11 @@ func _refresh_info() -> void:
 	var form: EvolutionFormData = GameState.current_form
 	if form != null:
 		form_label.text = "当前形态：[%d阶] %s" % [form.tier, form.display_name]
-		form_label.add_theme_color_override("font_color", form.core_color)
+		form_label.add_theme_color_override("font_color", Scope.trace_color(form.core_color))
 		form_desc_label.text = GameState.get_form_description(form.form_id)
 	else:
 		form_label.text = "当前形态：[0阶] 空白核心"
+		form_label.add_theme_color_override("font_color", Scope.WHITE)
 		form_desc_label.text = GameState.get_form_description(&"blank")
 
 	var player: Node = get_tree().get_first_node_in_group(&"player")
@@ -162,7 +162,7 @@ func _refresh_info() -> void:
 func _on_mute_pressed() -> void:
 	var muted: bool = AudioManager.toggle_mute()
 	if not muted:
-		AudioManager.play_sfx(&"pickup", 1.15, -5.0)
+		AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 
 
 func _on_mute_changed(muted: bool) -> void:
@@ -170,6 +170,7 @@ func _on_mute_changed(muted: bool) -> void:
 
 
 func _on_restart_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	_is_open = false
 	overlay.visible = false
 	var main_node: Node = get_parent()
@@ -183,6 +184,7 @@ func _on_restart_pressed() -> void:
 
 
 func _on_menu_pressed() -> void:
+	AudioManager.play_sfx(&"ui_click", 1.0, -10.0)
 	_is_open = false
 	overlay.visible = false
 	var main_node: Node = get_parent()

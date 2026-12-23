@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+const ScopeTrail := preload("res://scenes/ui/ScopeTrail.gd")
+
 const HIT_FLASH_SHADER: Shader = preload("res://assets/shaders/hit_flash.gdshader")
 const FRAGMENT_SCENE: PackedScene = preload("res://scenes/objects/DataFragment.tscn")
 const ENEMY_BULLET_SCENE: PackedScene = preload("res://scenes/enemies/EnemyBullet.tscn")
@@ -19,12 +22,14 @@ const TRACER_MIN_DIST: float = 240.0
 const TRACER_MAX_DIST: float = 320.0
 const TRACER_RETREAT_MAX_SPEED: float = 110.0
 const TRACER_FIRE_INTERVAL: float = 2.8
-const TRACER_TELEGRAPH_TIME: float = 0.2
+const TRACER_TELEGRAPH_TIME: float = 0.25
 const TRACER_BULLET_SPEED: float = 175.0
 
-const WORM_FUSE_TRIGGER_DIST: float = 50.0
-const WORM_FUSE_DURATION: float = 0.4
-const WORM_BLAST_RADIUS: float = 72.0
+const WORM_FUSE_TRIGGER_DIST: float = 95.0
+const WORM_FUSE_DURATION: float = 0.45
+const WORM_BLAST_RADIUS: float = 95.0
+const WORM_SLIDE_START_SPEED: float = 160.0
+const WORM_SLIDE_END_SPEED: float = 30.0
 
 const SEPARATION_RADIUS: float = 34.0
 const SEPARATION_STRENGTH: float = 135.0
@@ -58,6 +63,7 @@ var _is_tracer_charging: bool = false
 # Worm 状态
 var _worm_fusing: bool = false
 var _worm_fuse_timer: float = WORM_FUSE_DURATION
+var _worm_fuse_dir: Vector2 = Vector2.RIGHT
 
 # 病毒码状态（1 阶紫 / 2 阶极紫）
 var _has_virus: bool = false
@@ -70,7 +76,7 @@ var _virus_triggered: bool = false
 var _virus_immune_timer: float = 0.0
 var _virus_visited: Dictionary = {}
 
-# 保龄球轰飞状态（红+紫·爆裂重锤）
+# 保龄球轰飞状态（红紫·雪崩击穿）
 var _bowling_active: bool = false
 var _bowling_damage: float = 48.0
 var _bowling_radius: float = 125.0
@@ -91,6 +97,7 @@ func _ready() -> void:
 
 	_flash_material = ShaderMaterial.new()
 	_flash_material.shader = HIT_FLASH_SHADER
+	_flash_material.set_shader_parameter(&"flash_color", Scope.AMBER)
 	_flash_material.set_shader_parameter(&"flash_amount", 0.0)
 	visual_root.material = _flash_material
 	fill_poly.use_parent_material = true
@@ -124,83 +131,33 @@ func setup(p_data: EnemyData, p_is_elite: bool = false) -> void:
 
 
 func _build_visuals() -> void:
-	var c: Color = data.base_color
-	var hdr: Color = Color(c.r * 1.65, c.g * 1.65, c.b * 1.65, 1.0)
-	var fill_c: Color = Color(c.r * 0.24, c.g * 0.24, c.b * 0.24, 0.92)
-	var r: float = data.body_radius
-
+	var ink := Scope.channel(data.color_type)
+	var r := data.body_radius
+	var points: PackedVector2Array
 	match data.color_type:
 		GameState.CodeColor.RED:
-			var s: float = r * 0.95
-			var square: PackedVector2Array = PackedVector2Array([
-				Vector2(-s, -s),
-				Vector2(s, -s),
-				Vector2(s, s),
-				Vector2(-s, s),
-			])
-			fill_poly.polygon = square
-			fill_poly.color = fill_c
-			outline_line.points = square
-			outline_line.closed = true
-			outline_line.width = 4.2
-			outline_line.default_color = hdr
-			var inner_s: float = s * 0.42
-			core_poly.polygon = PackedVector2Array([
-				Vector2(-inner_s, -inner_s),
-				Vector2(inner_s, -inner_s),
-				Vector2(inner_s, inner_s),
-				Vector2(-inner_s, inner_s),
-			])
-			core_poly.color = Color(c.r * 1.35, c.g * 1.35, c.b * 1.35, 0.85)
-
+			points = PackedVector2Array([Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r)])
 		GameState.CodeColor.BLUE:
-			var tri: PackedVector2Array = PackedVector2Array([
-				Vector2(r * 1.25, 0.0),
-				Vector2(-r * 0.95, -r * 0.82),
-				Vector2(-r * 0.55, 0.0),
-				Vector2(-r * 0.95, r * 0.82),
-			])
-			fill_poly.polygon = tri
-			fill_poly.color = fill_c
-			outline_line.points = tri
-			outline_line.closed = true
-			outline_line.width = 3.0
-			outline_line.default_color = hdr
-			core_poly.polygon = PackedVector2Array([
-				Vector2(r * 0.5, 0.0),
-				Vector2(-r * 0.25, -r * 0.28),
-				Vector2(-r * 0.25, r * 0.28),
-			])
-			core_poly.color = Color(1.4, 2.0, 2.2, 0.9)
-
+			points = PackedVector2Array([Vector2(1.35 * r, 0), Vector2(-r, r), Vector2(-r, -r)])
 		_:
-			# 紫·自爆蠕虫：紫色锯齿菱形
-			var s_p: float = r * 1.15
-			var jagged: PackedVector2Array = PackedVector2Array([
-				Vector2(s_p * 1.15, 0.0),
-				Vector2(s_p * 0.42, -s_p * 0.36),
-				Vector2(s_p * 0.22, -s_p * 0.95),
-				Vector2(-s_p * 0.22, -s_p * 0.48),
-				Vector2(-s_p * 1.05, -s_p * 0.55),
-				Vector2(-s_p * 0.65, 0.0),
-				Vector2(-s_p * 1.05, s_p * 0.55),
-				Vector2(-s_p * 0.22, s_p * 0.48),
-				Vector2(s_p * 0.22, s_p * 0.95),
-				Vector2(s_p * 0.42, s_p * 0.36),
-			])
-			fill_poly.polygon = jagged
-			fill_poly.color = fill_c
-			outline_line.points = jagged
-			outline_line.closed = true
-			outline_line.width = 2.8
-			outline_line.default_color = hdr
-			core_poly.polygon = PackedVector2Array([
-				Vector2(r * 0.45, 0.0),
-				Vector2(0.0, -r * 0.38),
-				Vector2(-r * 0.45, 0.0),
-				Vector2(0.0, r * 0.38),
-			])
-			core_poly.color = Color(1.85, 0.75, 2.25, 0.92)
+			points = PackedVector2Array([Vector2(1.35 * r, 0), Vector2(0, r), Vector2(-1.35 * r, 0), Vector2(0, -r)])
+	fill_poly.polygon = points
+	fill_poly.color = Color(ink, 0.12)
+	core_poly.visible = false
+	outline_line.points = points
+	outline_line.closed = true
+	outline_line.width = 2.4
+	outline_line.antialiased = true
+	outline_line.default_color = ink
+	outline_line.add_child(ScopeTrail.new())
+	if data.color_type == GameState.CodeColor.PURPLE:
+		for i in 2:
+			var split := Line2D.new()
+			split.points = PackedVector2Array([points[i], points[i + 2]])
+			split.default_color = Color(ink, 0.78)
+			split.width = 1.2
+			split.antialiased = true
+			outline_line.add_child(split)
 
 
 func _physics_process(delta: float) -> void:
@@ -351,7 +308,10 @@ func _update_worm(delta: float, player_pos: Vector2) -> Vector2:
 		if dist <= trigger_dist:
 			_worm_fusing = true
 			_worm_fuse_timer = WORM_FUSE_DURATION
-			return Vector2.ZERO
+			_worm_fuse_dir = dir
+			visual_root.rotation = _worm_fuse_dir.angle()
+			AudioManager.play_sfx(&"worm_fuse", randf_range(0.95, 1.06), -13.0)
+			return _worm_fuse_dir * WORM_SLIDE_START_SPEED
 		return dir * data.move_speed
 	else:
 		_worm_fuse_timer -= delta
@@ -361,7 +321,10 @@ func _update_worm(delta: float, player_pos: Vector2) -> Vector2:
 			_flash_material.set_shader_parameter(&"flash_amount", blink)
 		if _worm_fuse_timer <= 0.0:
 			_worm_self_destruct()
-		return Vector2.ZERO
+			return Vector2.ZERO
+		var wp: float = clampf(1.0 - _worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
+		var slide_speed: float = lerpf(WORM_SLIDE_START_SPEED, WORM_SLIDE_END_SPEED, wp)
+		return _worm_fuse_dir * slide_speed
 
 
 func _worm_self_destruct() -> void:
@@ -376,9 +339,19 @@ func _worm_self_destruct() -> void:
 	var vfx_container: Node = get_tree().get_first_node_in_group(&"vfx_container")
 	if vfx_container != null:
 		var vfx: Node2D = EXPLOSION_VFX_SCENE.instantiate() as Node2D
+		if vfx_container is Node2D:
+			vfx.position = (vfx_container as Node2D).to_local(global_position)
+		else:
+			vfx.position = global_position
 		vfx_container.add_child(vfx)
-		vfx.global_position = global_position
 		vfx.call(&"setup", blast_rad, GameState.COLOR_PURPLE, 1)
+		var ring: Node2D = EXPLOSION_VFX_SCENE.instantiate() as Node2D
+		if vfx_container is Node2D:
+			ring.position = (vfx_container as Node2D).to_local(global_position)
+		else:
+			ring.position = global_position
+		vfx_container.add_child(ring)
+		ring.call(&"setup_shockwave", blast_rad * 1.05, Scope.VIOLET)
 	AudioManager.play_sfx(&"virus_pop", randf_range(0.85, 1.05), -4.5)
 	SignalBus.camera_shake_requested.emit(4.5)
 	queue_free()
@@ -680,44 +653,76 @@ func _draw() -> void:
 	# 精英怪白色外描边光环
 	if is_elite:
 		var pulse_e: float = 1.0 + sin(Time.get_ticks_msec() * 0.008) * 0.06
-		draw_arc(Vector2.ZERO, (body_radius + 7.0) * pulse_e, 0.0, TAU, 32, Color(2.2, 2.2, 2.2, 0.92), 2.8, true)
+		draw_arc(Vector2.ZERO, (body_radius + 7.0) * pulse_e, 0.0, TAU, 32, Scope.AMBER, 2.8, true)
 
 	# 病毒码脉冲标记
 	if _has_virus and not _virus_triggered:
 		var vp: float = 1.0 + sin(Time.get_ticks_msec() * 0.02) * 0.2
-		draw_arc(Vector2.ZERO, (body_radius + 5.0) * vp, 0.0, TAU, 16, Color(1.9, 0.45, 2.3, 0.9), 2.2, true)
-		draw_circle(Vector2(0.0, -body_radius - 7.0), 4.0 * vp, Color(2.0, 0.5, 2.4, 1.0))
+		draw_arc(Vector2.ZERO, (body_radius + 5.0) * vp, 0.0, TAU, 16, Color(Scope.VIOLET, 0.9), 2.2, true)
+		draw_circle(Vector2(0.0, -body_radius - 7.0), 4.0 * vp, Color(Scope.VIOLET, 1.0))
 
 	# 保龄球轰飞拖影环
 	if _bowling_active:
-		draw_arc(Vector2.ZERO, body_radius + 6.0, 0.0, TAU, 18, Color(2.1, 0.35, 1.25, 0.9), 3.0, true)
+		draw_arc(Vector2.ZERO, body_radius + 6.0, 0.0, TAU, 18, Color(Scope.RED, 0.9), 3.0, true)
 
-	# 红·防火墙：蓄力红色虚线冲锋预警线
+	# 红·防火墙：加粗高亮红色虚线冲锋预警轨 + 本体脉冲闪烁
 	if data.color_type == GameState.CodeColor.RED and _brute_state == BruteState.TELEGRAPH:
 		var progress: float = 1.0 - clampf(_state_timer / BRUTE_TELEGRAPH_TIME, 0.0, 1.0)
-		var warn_col: Color = Color(2.0, 0.25, 0.45, lerpf(0.55, 1.0, progress))
+		var blink_r: float = 0.5 + 0.5 * sin(progress * TAU * 4.5)
+		var warn_col: Color = Color(Scope.RED, lerpf(0.72, 1.0, progress))
+		var hot_col: Color = Color("#FFF4D6", 0.45 + 0.45 * progress)
+		var perp: Vector2 = _charge_dir.orthogonal()
 		var start_p: Vector2 = _charge_dir * (body_radius + 4.0)
-		var dash_len: float = 14.0
-		var gap_len: float = 10.0
+		var dash_len: float = 16.0
+		var gap_len: float = 9.0
 		var cursor: float = 0.0
 		while cursor < BRUTE_DASH_LINE_LEN:
 			var seg_end: float = minf(cursor + dash_len, BRUTE_DASH_LINE_LEN)
-			draw_line(start_p + _charge_dir * cursor, start_p + _charge_dir * seg_end, warn_col, lerpf(2.2, 4.0, progress), true)
+			var p0: Vector2 = start_p + _charge_dir * cursor
+			var p1: Vector2 = start_p + _charge_dir * seg_end
+			draw_line(p0, p1, warn_col, lerpf(3.2, 5.8, progress), true)
+			draw_line(p0, p1, hot_col, 1.8, true)
 			cursor += dash_len + gap_len
-		var ring_r: float = lerpf(body_radius * 2.0, body_radius * 1.1, progress)
-		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, warn_col, 2.0, true)
+		var chev_d: float = 55.0
+		while chev_d < BRUTE_DASH_LINE_LEN - 10.0:
+			var cp: Vector2 = start_p + _charge_dir * chev_d
+			draw_polyline(PackedVector2Array([cp - _charge_dir * 8.0 + perp * 8.0, cp, cp - _charge_dir * 8.0 - perp * 8.0]), warn_col, 2.4, true)
+			chev_d += 70.0
+		var pulse_s: float = body_radius * 0.78
+		draw_rect(Rect2(Vector2(-pulse_s, -pulse_s), Vector2(pulse_s * 2.0, pulse_s * 2.0)), Color("#FF5A36", 0.25 + 0.55 * blink_r), true)
+		var inner_s: float = pulse_s * 0.48
+		draw_rect(Rect2(Vector2(-inner_s, -inner_s), Vector2(inner_s * 2.0, inner_s * 2.0)), Color("#FFF4D6", 0.30 + 0.50 * blink_r), true)
+		var ring_r: float = lerpf(body_radius * 2.05, body_radius * 1.12, progress)
+		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, warn_col, 2.4, true)
 
-	# 蓝·追踪探针：开火前 0.2s 闪亮提示
+	# 蓝·追踪探针：开火前 0.25s 尖端收缩聚能闪点
 	if data.color_type == GameState.CodeColor.BLUE and _is_tracer_charging:
-		var muzzle: Vector2 = Vector2.from_angle(visual_root.rotation) * (body_radius * 1.35)
-		draw_circle(muzzle, 5.5, Color(0.5, 2.2, 2.4, 0.9))
+		var charge_t: float = 1.0 - clampf(_fire_timer / TRACER_TELEGRAPH_TIME, 0.0, 1.0)
+		var aim_dir: Vector2 = Vector2.from_angle(visual_root.rotation)
+		var muzzle: Vector2 = aim_dir * (body_radius * 1.38)
+		var lock_r: float = lerpf(16.0, 5.0, charge_t)
+		draw_arc(muzzle, lock_r, 0.0, TAU, 20, Color("#FF5A36", lerpf(0.55, 1.0, charge_t)), 2.0, true)
+		for k in 4:
+			var tv: Vector2 = Vector2.from_angle(visual_root.rotation + float(k) * PI * 0.5 + PI * 0.25)
+			draw_line(muzzle + tv * (lock_r + 5.0), muzzle + tv * maxf(lock_r - 2.0, 2.0), Color("#FFF4D6", 0.85), 1.6, true)
+		draw_circle(muzzle, lerpf(2.8, 6.2, charge_t), Color("#FF5A36", 0.92))
+		draw_circle(muzzle, lerpf(1.4, 3.4, charge_t), Color("#FFF4D6", 1.0))
 
-	# 紫·自爆蠕虫：自爆预警圈
+	# 紫·自爆蠕虫：0.45s 虚线 95px 紫色/暖白警戒圈 + 扩散填充进度环
 	if data.color_type == GameState.CodeColor.PURPLE and _worm_fusing:
-		var wp: float = 1.0 - clampf(_worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
+		var wp: float = clampf(1.0 - _worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
+		var strobe: float = 0.5 + 0.5 * sin(wp * TAU * 5.5)
 		var blast_r: float = WORM_BLAST_RADIUS * (1.3 if is_elite else 1.0)
-		draw_arc(Vector2.ZERO, blast_r, 0.0, TAU, 28, Color(2.0, 0.4, 2.4, lerpf(0.35, 0.95, wp)), 2.2, true)
-		draw_circle(Vector2.ZERO, blast_r * wp, Color(0.95, 0.2, 1.0, 0.16))
+		draw_circle(Vector2.ZERO, blast_r * wp, Color(Scope.VIOLET, 0.10 + 0.14 * wp))
+		draw_arc(Vector2.ZERO, blast_r * wp, 0.0, TAU, 36, Color(Scope.VIOLET, 0.72 + 0.24 * strobe), 2.2, true)
+		var segs: int = 24
+		var seg_step: float = TAU / float(segs)
+		for s in segs:
+			var a0: float = float(s) * seg_step
+			var a1: float = a0 + seg_step * 0.62
+			var dash_col: Color = Color(Scope.VIOLET, 0.85 + 0.15 * strobe) if (s % 2 == 0) else Color("#FFF4D6", 0.78 * strobe)
+			draw_arc(Vector2.ZERO, blast_r, a0, a1, 4, dash_col, 2.4, true)
+		draw_circle(Vector2.ZERO, lerpf(5.0, 10.0, wp), Color("#FFF4D6", 0.55 + 0.45 * strobe))
 
 	# 受伤后显示细长血条
 	if (_hurt_bar_timer > 0.0 or is_elite) and hp < max_hp:
@@ -725,5 +730,5 @@ func _draw() -> void:
 		var bar_h: float = 4.5 if is_elite else 3.5
 		var top_left: Vector2 = Vector2(-bar_w * 0.5, -body_radius - 13.0)
 		var ratio: float = clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
-		draw_rect(Rect2(top_left, Vector2(bar_w, bar_h)), Color(0.05, 0.07, 0.12, 0.85), true)
-		draw_rect(Rect2(top_left, Vector2(bar_w * ratio, bar_h)), data.base_color * 1.4, true)
+		draw_rect(Rect2(top_left, Vector2(bar_w, bar_h)), Scope.GLASS, true)
+		draw_rect(Rect2(top_left, Vector2(bar_w * ratio, bar_h)), Scope.channel(data.color_type), true)

@@ -23,7 +23,7 @@ RUN curl -fSL --retry 1 --retry-delay 3 \
 WORKDIR /workspace
 
 # Copy only clean project directories and files (no .godot/, build/, test_outputs/, .git/)
-COPY project.godot gdd_v1_0.md ./
+COPY project.godot default_bus_layout.tres gdd_v1_0.md ./
 COPY assets ./assets
 COPY autoload ./autoload
 COPY resources ./resources

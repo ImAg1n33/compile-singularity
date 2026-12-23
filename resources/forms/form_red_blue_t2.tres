@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1_form_data")
 form_id = &"red_blue_t2"
-display_name = "红+蓝·暗影血刃"
+display_name = "红蓝·回环锯波"
 tier = 2
 color_type = 1
 secondary_color_type = 2

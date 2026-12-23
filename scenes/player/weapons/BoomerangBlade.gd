@@ -1,5 +1,7 @@
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 
 var owner_player: Node2D = null
@@ -158,9 +160,9 @@ func _trigger_return_whirlwind() -> void:
 
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, _spin, Vector2.ONE)
-	var red_hdr: Color = Color(2.1, 0.28, 0.52, 0.95)
-	var blue_hdr: Color = Color(0.15, 2.0, 2.3, 0.95)
+	var red_hdr: Color = Color(Scope.RED, 0.95)
+	var blue_hdr: Color = Color(Scope.CYAN, 0.95)
 	draw_arc(Vector2.ZERO, blade_radius, 0.0, PI * 0.85, 16, red_hdr, 5.5, true)
 	draw_arc(Vector2.ZERO, blade_radius, PI, PI * 1.85, 16, blue_hdr, 5.5, true)
-	draw_arc(Vector2.ZERO, blade_radius * 0.58, 0.0, TAU, 16, Color(2.2, 2.2, 2.2, 0.65), 1.8, true)
+	draw_arc(Vector2.ZERO, blade_radius * 0.58, 0.0, TAU, 16, Color(Scope.WHITE, 0.48), 1.8, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

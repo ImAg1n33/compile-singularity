@@ -1,6 +1,8 @@
 class_name BaseWeapon
 extends Node2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+
 @export var attack_range: float = 420.0
 
 var owner_player: Node2D = null
@@ -81,12 +83,12 @@ func _draw_aim_indicator(indicator_color: Color, radius: float = 28.0) -> void:
 	var tip: Vector2 = dir * (radius + 9.0)
 	var left_pt: Vector2 = dir * radius + perp * 5.0
 	var right_pt: Vector2 = dir * radius - perp * 5.0
-	var hdr: Color = Color(indicator_color.r * 1.65, indicator_color.g * 1.65, indicator_color.b * 1.65, 0.9)
+	var hdr: Color = Color(Scope.trace_color(indicator_color), 0.8)
 
 	# 极细的弱锁定引导线
 	if current_target != null and is_instance_valid(current_target):
 		var target_local: Vector2 = to_local(current_target.global_position)
-		draw_line(tip, target_local, Color(indicator_color.r, indicator_color.g, indicator_color.b, 0.2), 1.0, true)
+		draw_line(tip, target_local, Color(Scope.trace_color(indicator_color), 0.18), 1.0, true)
 
 	draw_colored_polygon(PackedVector2Array([tip, left_pt, right_pt]), hdr)
 

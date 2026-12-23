@@ -101,7 +101,7 @@ func _run_all_tests() -> void:
 	_damage_log.clear()
 	weapon.call(&"_perform_hammer_slam", Vector2.UP)
 	var hp_after_1: float = float(boss.get("hp"))
-	var expected_hp_1: float = 2200.0 - (36.0 * 1.3 + 48.0 * 0.55) # 2126.8
+	var expected_hp_1: float = float(boss.get("max_hp")) - (36.0 * 1.3 + 48.0 * 0.55)
 	_assert(absf(hp_after_1 - expected_hp_1) <= 0.1, "01: Single non-crit BlastHammer swing on full Boss deals 73.2 (46.8 + 26.4), got hp=%.2f (expected %.2f)" % [hp_after_1, expected_hp_1])
 
 	# 20 consecutive effective solo swings
@@ -116,7 +116,7 @@ func _run_all_tests() -> void:
 	_assert(all_decreased, "01: 20 consecutive solo BlastHammer swings each damaged Boss (final hp=%.2f)" % prev_hp)
 
 	# Same swing hits both regular enemy and Boss
-	boss.set("hp", 2200.0)
+	boss.set("hp", float(boss.get("max_hp")))
 	boss.set("phase", 1)
 	var e_side: Node2D = enemy_packed.instantiate() as Node2D
 	e_side.position = Vector2(45.0, -260.0)
@@ -331,7 +331,8 @@ func _run_all_tests() -> void:
 	await physics_frame
 	await process_frame
 	var hp_p1_direct: float = float(boss_p1.get("hp"))
-	_assert(absf(hp_p1_direct - 2186.0) <= 0.1, "03: T1 purple bolt direct hit -> 2186 (got=%.2f)" % hp_p1_direct)
+	var expected_p1_hp: float = float(boss_p1.get("max_hp")) - 14.0
+	_assert(absf(hp_p1_direct - expected_p1_hp) <= 0.1, "03: T1 purple bolt direct hit deals 14.0 (got=%.2f, expected=%.2f)" % [hp_p1_direct, expected_p1_hp])
 	_assert(bool(boss_p1.get("_virus_active")), "03: T1 purple bolt attaches Boss virus mark")
 	# Advance 1.6s combat time via physics_process steps (with no further attacks)
 	_exploded_log.clear()
@@ -380,7 +381,7 @@ func _run_all_tests() -> void:
 		_assert(cont_pops >= 3, "03: Continuous 5s fire triggers >=3 virus pops (got=%d)" % cont_pops)
 
 	# 03d: Phase transition preserves active virus mark
-	boss_p1.set("hp", 1560.0) # just above 70% (1540)
+	boss_p1.set("hp", float(boss_p1.get("max_hp")) * 0.71) # just above 70%
 	boss_p1.set("phase", 1)
 	boss_p1.set("_virus_active", false)
 	boss_p1.call(&"apply_virus_mark", 1.5, 34.0)

@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+const Scope := preload("res://scenes/ui/Scope.gd")
+const DataFragmentScript := preload("res://scenes/objects/DataFragment.gd")
+
 const HIT_FLASH_SHADER: Shader = preload("res://assets/shaders/hit_flash.gdshader")
 const EXPLOSION_VFX_SCENE: PackedScene = preload("res://scenes/objects/ExplosionVFX.tscn")
 const OVERLOAD_MISSILE_SCENE: PackedScene = preload("res://scenes/objects/OverloadVirusMissile.tscn")
@@ -52,6 +55,7 @@ var _afterimage_timer: float = 0.0
 var _pending_intermission_evolve_fx: bool = false
 var _pending_evolve_fx_color: Color = Color.WHITE
 
+@onready var beam_trace: Line2D = $BeamTrace
 @onready var visual_root: Node2D = $VisualRoot
 @onready var outer_line: Line2D = $VisualRoot/OuterLine
 @onready var core_line: Line2D = $VisualRoot/CoreLine
@@ -67,8 +71,10 @@ func _ready() -> void:
 
 	_flash_material = ShaderMaterial.new()
 	_flash_material.shader = HIT_FLASH_SHADER
+	_flash_material.set_shader_parameter(&"flash_color", Scope.WHITE)
 	_flash_material.set_shader_parameter(&"flash_amount", 0.0)
 	visual_root.material = _flash_material
+	visual_root.z_index = 16  # Keep the core above hazard beams and hit effects.
 	outer_line.use_parent_material = true
 	core_line.use_parent_material = true
 	core_fill.use_parent_material = true
@@ -192,6 +198,7 @@ func _process(delta: float) -> void:
 		_flash_timer -= delta
 		if _flash_timer <= 0.0 and _flash_material != null:
 			_flash_material.set_shader_parameter(&"flash_amount", 0.0)
+			_flash_material.set_shader_parameter(&"flash_color", Scope.WHITE)
 
 	if is_combat_active():
 		if _blue_haste_buff_timer > 0.0:
@@ -217,7 +224,7 @@ func _process(delta: float) -> void:
 			&"red_saw", &"red_colossus":
 				_ring_spin += delta * (2.6 if current_form.visual_style == &"red_colossus" else 2.1)
 				outer_line.rotation = _ring_spin
-				core_line.rotation = -_ring_spin * 0.45
+				core_line.rotation = _facing_angle
 				core_fill.rotation = core_line.rotation
 			&"blue_jet", &"blue_phantom", &"blue_purple_prism":
 				var target_rot: float = _facing_angle
@@ -231,22 +238,22 @@ func _process(delta: float) -> void:
 			&"purple_nodes", &"purple_hive":
 				_ring_spin += delta * 2.4
 				outer_line.rotation = _ring_spin * 0.8
-				core_line.rotation = -_ring_spin * 0.35
+				core_line.rotation = _facing_angle
 				core_fill.rotation = core_line.rotation
 			&"red_blue_blade", &"red_purple_hammer":
 				_ring_spin += delta * 3.0
 				outer_line.rotation = _ring_spin
-				core_line.rotation = 0.0
-				core_fill.rotation = 0.0
+				core_line.rotation = _facing_angle
+				core_fill.rotation = _facing_angle
 			_:
 				_ring_spin += delta * 0.65
-				visual_root.rotation = sin(_ring_spin) * 0.06
+				visual_root.rotation = _facing_angle
 				outer_line.rotation = 0.0
 				core_line.rotation = 0.0
 				core_fill.rotation = 0.0
 
 	if _invuln_timer > 0.0:
-		visual_root.modulate.a = 0.45 if sin(Time.get_ticks_msec() * 0.04) < 0.0 else 1.0
+		visual_root.modulate.a = 0.38 if sin(Time.get_ticks_msec() * 0.045) < 0.0 else 1.0
 	else:
 		visual_root.modulate.a = 1.0
 
@@ -283,10 +290,10 @@ func _spawn_afterimage() -> void:
 	ghost.z_index = 5
 	ghost.closed = true
 	ghost.width = 2.4
-	ghost.points = current_form.core_polygon
+	ghost.points = core_fill.polygon
 	ghost.global_position = global_position
-	ghost.global_rotation = visual_root.global_rotation
-	ghost.default_color = Color(current_form.core_color.r * 1.4, current_form.core_color.g * 1.4, current_form.core_color.b * 1.4, 0.55)
+	ghost.global_rotation = core_fill.global_rotation
+	ghost.default_color = Color(Scope.trace_color(current_form.core_color), 0.16)
 	vfx_container.add_child(ghost)
 	var tw: Tween = ghost.create_tween()
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
@@ -345,9 +352,9 @@ func _on_draw_chain_preview() -> void:
 
 	var orig_pos: Vector2 = _targeted_fragment.global_position
 	var c_type: int = int(_targeted_fragment.get("color_type"))
-	var base_col: Color = GameState.get_color(c_type)
-	var line_col: Color = Color(base_col.r, base_col.g, base_col.b, 0.36)
-	var mark_col: Color = Color(base_col.r * 1.15, base_col.g * 1.15, base_col.b * 1.15, 0.5)
+	var base_col := Scope.channel(c_type)
+	var line_col := Color(base_col, 0.62)
+	var mark_col := Color(base_col, 0.58)
 
 	var max_lines: int = mini(_preview_neighbors.size(), 6)
 	for i in range(_preview_neighbors.size()):
@@ -356,7 +363,7 @@ func _on_draw_chain_preview() -> void:
 			continue
 		var target_pos: Vector2 = nb.global_position
 		if i < max_lines:
-			_draw_preview_dashed_line(orig_pos, target_pos, line_col, 1.8)
+			_draw_preview_dashed_line(orig_pos, target_pos, line_col, 1.2)
 		_draw_preview_shape_marker(target_pos, c_type, mark_col, 11.0 if i < max_lines else 6.5)
 
 
@@ -376,24 +383,13 @@ func _draw_preview_dashed_line(a: Vector2, b: Vector2, col: Color, width: float)
 
 
 func _draw_preview_shape_marker(pos: Vector2, c_type: int, col: Color, r: float) -> void:
-	match c_type:
-		GameState.CodeColor.RED:
-			_chain_preview_drawer.draw_rect(Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), col, false, 1.5)
-		GameState.CodeColor.BLUE:
-			var d_pts: PackedVector2Array = PackedVector2Array([
-				pos + Vector2(0.0, -r),
-				pos + Vector2(r, 0.0),
-				pos + Vector2(0.0, r),
-				pos + Vector2(-r, 0.0),
-				pos + Vector2(0.0, -r),
-			])
-			_chain_preview_drawer.draw_polyline(d_pts, col, 1.5, true)
-		_:
-			var h_pts: PackedVector2Array = PackedVector2Array()
-			for k in range(6):
-				h_pts.append(pos + Vector2.from_angle(TAU * float(k) / 6.0) * r)
-			h_pts.append(h_pts[0])
-			_chain_preview_drawer.draw_polyline(h_pts, col, 1.5, true)
+	var pts: PackedVector2Array = DataFragmentScript.shape_points(c_type, r)
+	var line_pts: PackedVector2Array = PackedVector2Array()
+	for p: Vector2 in pts:
+		line_pts.append(pos + p)
+	if not line_pts.is_empty():
+		line_pts.append(line_pts[0])
+		_chain_preview_drawer.draw_polyline(line_pts, col, 1.6, true)
 
 
 func _update_targeted_fragment() -> bool:
@@ -480,28 +476,25 @@ func apply_form(form: EvolutionFormData, with_evolution_fx: bool) -> void:
 	aegis_ready = false
 	SignalBus.player_shield_changed.emit(overload_shield, MAX_OVERLOAD_SHIELD, false)
 
-	# 3. 更新几何外观与 HDR 配色
-	var hdr_main: Color = Color(form.core_color.r * 1.85, form.core_color.g * 1.85, form.core_color.b * 1.85, 1.0)
-	var hdr_accent: Color = Color(form.accent_color.r * 1.65, form.accent_color.g * 1.65, form.accent_color.b * 1.65, 1.0)
-
-	core_line.points = form.core_polygon
+	# Keep the white core constant through every evolution.
+	var triangle := PackedVector2Array([Vector2(18, 0), Vector2(-13, 13), Vector2(-8, 0), Vector2(-13, -13)])
+	core_line.points = triangle
 	core_line.closed = true
-	core_line.default_color = hdr_main
-	core_line.width = 3.2
-
+	core_line.antialiased = true
+	core_line.default_color = Scope.WHITE
+	core_line.width = 1.6
+	core_fill.polygon = triangle
+	core_fill.color = Scope.WHITE
+	core_fill.z_index = 1
+	core_line.z_index = 2
+	core_fill.antialiased = true
 	outer_line.points = form.outer_polygon
 	outer_line.closed = true
-	outer_line.default_color = hdr_accent
-	outer_line.width = 2.6 if form.tier >= 1 else 1.8
-
-	core_fill.polygon = form.core_polygon
-	if form.visual_style == &"blank":
-		core_fill.color = Color(0.06, 0.09, 0.16, 0.55)
-		visual_root.rotation = 0.0
-	else:
-		core_fill.color = Color(form.core_color.r, form.core_color.g, form.core_color.b, 0.34)
-		if form.visual_style != &"blue_jet" and form.visual_style != &"blue_phantom" and form.visual_style != &"blue_purple_prism":
-			visual_root.rotation = 0.0
+	outer_line.antialiased = true
+	outer_line.visible = form.tier >= 1
+	outer_line.default_color = Color(Scope.trace_color(form.core_color), 0.82)
+	outer_line.width = 1.8
+	visual_root.rotation = 0.0
 
 	if with_evolution_fx:
 		_play_evolution_shockwave(form.core_color)
@@ -720,11 +713,12 @@ func take_damage(amount: float) -> void:
 
 	hp = maxf(hp - remaining, 0.0)
 	_invuln_timer = INVULN_DURATION
-	_flash_timer = 0.09
+	_flash_timer = 0.12
 	if _flash_material != null:
+		_flash_material.set_shader_parameter(&"flash_color", Scope.RED)
 		_flash_material.set_shader_parameter(&"flash_amount", 1.0)
-	AudioManager.play_sfx(&"player_hit", randf_range(0.92, 1.08), -3.5)
-	SignalBus.camera_shake_requested.emit(7.5)
+	AudioManager.play_sfx(&"player_hit", randf_range(0.95, 1.05), -9.5)
+	SignalBus.camera_shake_requested.emit(9.5)
 	SignalBus.player_hp_changed.emit(hp, max_hp)
 	_apply_hurt_knockback(GameState.COLOR_WHITE, HURT_KNOCKBACK_RADIUS)
 
@@ -758,11 +752,11 @@ func _apply_hurt_knockback(wave_color: Color, radius: float) -> void:
 
 func _draw() -> void:
 	# 极淡的 75px 精准拾取半径提示圈（P08 时高亮提示）
-	var ring_col: Color = Color(0.94, 0.96, 1.0, 0.14)
+	var ring_col: Color = Color(Scope.WHITE, 0.08)
 	if current_form != null and current_form.tier >= 1:
 		var fc: Color = current_form.core_color
-		ring_col = Color(fc.r, fc.g, fc.b, 0.22)
-	draw_arc(Vector2.ZERO, PICKUP_RADIUS, 0.0, TAU, 36, ring_col, 1.2, true)
+		ring_col = Color(Scope.trace_color(fc), 0.13)
+	draw_arc(beam_trace.ring_offset, PICKUP_RADIUS, 0.0, TAU, 72, ring_col, 0.7, true)
 
 	# 1/2 阶紫色形态：环绕 3 颗旋转紫节点
 	if current_form != null and (current_form.visual_style == &"purple_nodes" or current_form.visual_style == &"purple_hive"):
@@ -771,14 +765,14 @@ func _draw() -> void:
 		for i in range(node_count):
 			var ang: float = _ring_spin + TAU * float(i) / float(node_count)
 			var pos: Vector2 = Vector2.from_angle(ang) * orbit_r
-			draw_circle(pos, 5.2, Color(1.85, 0.45, 2.35, 0.95))
-			draw_circle(pos, 2.4, Color(2.3, 2.1, 2.5, 1.0))
+			draw_circle(pos, 5.2, Scope.VIOLET)
+			draw_circle(pos, 2.4, Scope.GLASS)
 
 	# 过载护盾环
 	if overload_shield > 0.0:
 		var ratio: float = clampf(overload_shield / MAX_OVERLOAD_SHIELD, 0.0, 1.0)
-		draw_arc(Vector2.ZERO, 33.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 28, Color(0.2, 2.0, 2.4, 0.78), 2.4, true)
+		draw_arc(beam_trace.ring_offset, 33.0, -PI * 0.5, -PI * 0.5 + TAU * ratio, 28, Scope.CYAN, 2.4, true)
 
 	# 奇点超频光环（6s 临时全伤害+20% / 攻速+15%）
 	if _singularity_overclock_timer > 0.0:
-		draw_arc(Vector2.ZERO, 40.0, 0.0, TAU, 36, Color(2.1, 1.7, 0.55, 0.7), 2.2, true)
+		draw_arc(beam_trace.ring_offset, 40.0, 0.0, TAU, 36, Scope.AMBER, 2.2, true)

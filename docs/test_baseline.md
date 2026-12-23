@@ -258,3 +258,39 @@
 - *并发提示*：此前将 Windows 4 并发与 Docker 4 并发同时跑（合计 8 个 Godot 实例抢 CPU）曾导致 Windows 侧 `A_g1`/`A_g3` 擦边触发 `300s` 超时；单独执行后分别在 `197.94s` 与 `194.87s` 稳定通过。
 - **更新后发布包**：`build/CompileSingularity_windows.zip` = `26,241,015` B（`25.03 MB`）；`build/CompileSingularity_web.zip` = `8,476,698` B（`8.08 MB`，无 `.import`）；导出全程 `WIN_EXPORT_EXIT=0`、`WEB_EXPORT_EXIT=0`，零 `reimport`、零 `ERROR`。
 
+---
+
+## 九、`v1.0-oscilloscope` 视听重构与平衡终验
+
+完成 80 年代模拟矢量示波器全套界面重构（主菜单、战斗 HUD、整备页、暂停页、胜利锁相 / 失败坍缩结算页）、15 轨 Ogg Vorbis 同步动态配乐（`4.12 MB`）、独立 SFX/BGM 静音与模拟滤波音效、三色异形碎片与高反差敌方弹幕/前摇、Boss（`3200 HP` / `200~290px` 碎片剥落）与紫怪（`22 HP` / `270 px/s` / `95px` 滑行自爆）平衡后的全量终验结果：
+
+- **字体子集覆盖**：`assets/fonts/NotoSansSC-Subset.otf` = **`342,252` B（`334.2 KiB`，`910` 字形）**，`tools/check_glyphs.py --include-tests` → `739` 唯一字符（`628` CJK 汉字），**`Missing chars: 0`**（`exit=0`）。
+- **Docker 镜像修复**：`Dockerfile` 补齐 `default_bus_layout.tres`；冷启动验证覆盖全部 15 个 `.ogg`、`default_bus_layout.tres` 与 `ScopeGlass.gdshader`。
+- **导出排除项**：`export_presets.cfg` 排除列表新增 `assets/audio/README.md`。
+- **双端 18 项门禁终验（均无 `expected_fail` 特例，顺序独立执行避免 CPU 争用）**：
+
+| 平台 | 两遍导入 (`pass1 → pass2`) | 门禁结果 | 耗时 | 退出码 |
+| :--- | :---: | :---: | :---: | :---: |
+| Windows 本机（`win_gate`） | `0 → 0`（`OK`, `pass2_rc=1` 忽略, `43.46s`） | **`18/18 PASS`**（`465/465` 断言） | `4m22s` | **`0`** |
+| Docker Linux 冷启动（`docker_gate`） | `71 → 0`（`OK`, `pass2_rc=0` 忽略, `15.72s`） | **`18/18 PASS`**（`465/465` 断言） | `3m43s` | **`0`** |
+| Windows 窗口 HUD（`verify_m32_p1_hud.gd`） | — | **`80/80 PASS`** | — | **`0`** |
+
+- **双端确定性一致（Windows 与 Docker Linux 逐项完全相同）**：
+  - `hammer`（seed=31）：`VICTORY`, `t1=42.0`, `t2=94.7`, `p2=255.3`, `p3=264.6`, `boss_dur=27.1s`, `total_t=272.2s`, `kills=613`, `max_chain=18`, `hp=145/145`
+  - `purple`（seed=17）：`VICTORY`, `t1=49.1`, `t2=80.0`, `p2=256.7`, `p3=265.0`, `boss_dur=28.5s`, `total_t=273.6s`, `kills=696`, `max_chain=41`, `hp=125/125`
+  - `blue`（seed=17）：`VICTORY`, `t1=40.7`, `t2=57.5`, `p2=250.2`, `p3=256.3`, `boss_dur=17.0s`, `total_t=262.1s`, `kills=657`, `max_chain=15`, `hp=125/125`
+  - `verify_six_forms_boss`（零补丁/纯绕圈不躲弹/不吃球，`38/38` 机制断言通过）：`red_t2=5/5`, `blue_t2=5/5`, `red_blue_t2=5/5`, `red_purple_t2=4/5`, `purple_t2=1/5`, `blue_purple_t2=0/5`（合计 `20/30`）。
+- **GTX 1660 Ti A-B-B-A 性能基准（70 敌 + 100 碎片，`n=180` 帧/阶段）**：
+
+| 阶段 | `enabled`（连锁预览） | `P50` | `P95` |
+| :-: | :---: | :---: | :---: |
+| A1 | `false` | `9.462 ms` | `14.054 ms` |
+| B1 | `true` | `10.428 ms` | `13.285 ms` |
+| B2 | `true` | `10.708 ms` | `14.142 ms` |
+| A2 | `false` | `9.782 ms` | `14.089 ms` |
+
+- **最终发布包（`build/`，未入库）**：
+  - `build/CompileSingularity_windows.zip` = **`30,427,859` B（`29.02 MB`）**，`2` 个文件，`WIN_EXPORT_EXIT=0`。
+  - `build/CompileSingularity_web.zip` = **`12,663,542` B（`12.08 MB`）**，`9` 个文件（`index.html` 在根目录，`0` 个 `.import`），`WEB_EXPORT_EXIT=0`。
+
+
