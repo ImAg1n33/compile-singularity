@@ -19,7 +19,8 @@ const PULSES := {
 	&"shield_block": [0.14, 566.0, 356.0, 0.38, 0.10],
 	&"singularity": [0.49, 112.0, 58.0, 0.59, 0.16],
 	&"boss_laser_warn": [0.208, 552.0, 824.0, 0.62, 0.025],
-	&"boss_laser_fire": [0.38, 326.0, 90.0, 0.49, 0.22]
+	&"boss_laser_fire": [0.38, 326.0, 90.0, 0.49, 0.22],
+	&"worm_fuse": [0.068, 880.0, 1320.0, 0.24, 0.02]
 }
 const SEQUENCES := {
 	&"evolve": [[293.66, 440.0, 554.37, 587.33], 0.083],
@@ -41,6 +42,8 @@ func build(key: StringName) -> AudioStreamWAV:
 		return _impact()
 	if key == &"player_hit":
 		return _player_hit()
+	if key == &"worm_fuse":
+		return _worm_fuse()
 	if key == &"ui_click":
 		return _relay()
 	if SEQUENCES.has(key):
@@ -103,6 +106,21 @@ func _player_hit() -> AudioStreamWAV:
 		var env := smoothstep(0.0, 0.0018, t) * minf(1.0, (duration - t) / 0.035)
 		samples[i] = raw * dropout * env
 	return _render(samples, 2500.0)
+
+
+func _worm_fuse() -> AudioStreamWAV:
+	var duration := 0.068
+	var samples := PackedFloat32Array()
+	samples.resize(roundi(duration * RATE))
+	var phase := 0.0
+	for i in samples.size():
+		var t := float(i) / RATE
+		# Soft two-step oscilloscope chirp (880 -> 1320 Hz), low-passed to stay gentle in swarms.
+		var freq := 880.0 if t < 0.028 else 1320.0
+		phase += TAU * freq / RATE
+		var env := smoothstep(0.0, 0.004, t) * exp(-t * 28.0) * minf(1.0, (duration - t) / 0.012)
+		samples[i] = 0.26 * sin(phase) * env
+	return _render(samples, 2200.0)
 
 
 func _impact() -> AudioStreamWAV:

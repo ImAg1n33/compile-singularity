@@ -25,9 +25,11 @@ const TRACER_FIRE_INTERVAL: float = 2.8
 const TRACER_TELEGRAPH_TIME: float = 0.25
 const TRACER_BULLET_SPEED: float = 175.0
 
-const WORM_FUSE_TRIGGER_DIST: float = 50.0
-const WORM_FUSE_DURATION: float = 0.4
-const WORM_BLAST_RADIUS: float = 72.0
+const WORM_FUSE_TRIGGER_DIST: float = 95.0
+const WORM_FUSE_DURATION: float = 0.45
+const WORM_BLAST_RADIUS: float = 95.0
+const WORM_SLIDE_START_SPEED: float = 160.0
+const WORM_SLIDE_END_SPEED: float = 30.0
 
 const SEPARATION_RADIUS: float = 34.0
 const SEPARATION_STRENGTH: float = 135.0
@@ -61,6 +63,7 @@ var _is_tracer_charging: bool = false
 # Worm 状态
 var _worm_fusing: bool = false
 var _worm_fuse_timer: float = WORM_FUSE_DURATION
+var _worm_fuse_dir: Vector2 = Vector2.RIGHT
 
 # 病毒码状态（1 阶紫 / 2 阶极紫）
 var _has_virus: bool = false
@@ -305,7 +308,10 @@ func _update_worm(delta: float, player_pos: Vector2) -> Vector2:
 		if dist <= trigger_dist:
 			_worm_fusing = true
 			_worm_fuse_timer = WORM_FUSE_DURATION
-			return Vector2.ZERO
+			_worm_fuse_dir = dir
+			visual_root.rotation = _worm_fuse_dir.angle()
+			AudioManager.play_sfx(&"worm_fuse", randf_range(0.95, 1.06), -13.0)
+			return _worm_fuse_dir * WORM_SLIDE_START_SPEED
 		return dir * data.move_speed
 	else:
 		_worm_fuse_timer -= delta
@@ -315,7 +321,10 @@ func _update_worm(delta: float, player_pos: Vector2) -> Vector2:
 			_flash_material.set_shader_parameter(&"flash_amount", blink)
 		if _worm_fuse_timer <= 0.0:
 			_worm_self_destruct()
-		return Vector2.ZERO
+			return Vector2.ZERO
+		var wp: float = clampf(1.0 - _worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
+		var slide_speed: float = lerpf(WORM_SLIDE_START_SPEED, WORM_SLIDE_END_SPEED, wp)
+		return _worm_fuse_dir * slide_speed
 
 
 func _worm_self_destruct() -> void:
@@ -330,9 +339,19 @@ func _worm_self_destruct() -> void:
 	var vfx_container: Node = get_tree().get_first_node_in_group(&"vfx_container")
 	if vfx_container != null:
 		var vfx: Node2D = EXPLOSION_VFX_SCENE.instantiate() as Node2D
+		if vfx_container is Node2D:
+			vfx.position = (vfx_container as Node2D).to_local(global_position)
+		else:
+			vfx.position = global_position
 		vfx_container.add_child(vfx)
-		vfx.global_position = global_position
 		vfx.call(&"setup", blast_rad, GameState.COLOR_PURPLE, 1)
+		var ring: Node2D = EXPLOSION_VFX_SCENE.instantiate() as Node2D
+		if vfx_container is Node2D:
+			ring.position = (vfx_container as Node2D).to_local(global_position)
+		else:
+			ring.position = global_position
+		vfx_container.add_child(ring)
+		ring.call(&"setup_shockwave", blast_rad * 1.05, Scope.VIOLET)
 	AudioManager.play_sfx(&"virus_pop", randf_range(0.85, 1.05), -4.5)
 	SignalBus.camera_shake_requested.emit(4.5)
 	queue_free()
@@ -689,20 +708,21 @@ func _draw() -> void:
 		draw_circle(muzzle, lerpf(2.8, 6.2, charge_t), Color("#FF5A36", 0.92))
 		draw_circle(muzzle, lerpf(1.4, 3.4, charge_t), Color("#FFF4D6", 1.0))
 
-	# 紫·自爆蠕虫：0.4s 虚线爆炸半径警戒圈与急促闪烁核心
+	# 紫·自爆蠕虫：0.45s 虚线 95px 紫色/暖白警戒圈 + 扩散填充进度环
 	if data.color_type == GameState.CodeColor.PURPLE and _worm_fusing:
-		var wp: float = 1.0 - clampf(_worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
-		var strobe: float = 0.5 + 0.5 * sin(wp * TAU * 5.0)
+		var wp: float = clampf(1.0 - _worm_fuse_timer / WORM_FUSE_DURATION, 0.0, 1.0)
+		var strobe: float = 0.5 + 0.5 * sin(wp * TAU * 5.5)
 		var blast_r: float = WORM_BLAST_RADIUS * (1.3 if is_elite else 1.0)
-		draw_circle(Vector2.ZERO, blast_r * wp, Color(Scope.RED, 0.14 + 0.14 * wp))
-		var segs: int = 20
+		draw_circle(Vector2.ZERO, blast_r * wp, Color(Scope.VIOLET, 0.10 + 0.14 * wp))
+		draw_arc(Vector2.ZERO, blast_r * wp, 0.0, TAU, 36, Color(Scope.VIOLET, 0.72 + 0.24 * strobe), 2.2, true)
+		var segs: int = 24
 		var seg_step: float = TAU / float(segs)
 		for s in segs:
 			var a0: float = float(s) * seg_step
 			var a1: float = a0 + seg_step * 0.62
-			var dash_col: Color = Color("#FF4D5A", 0.75 + 0.25 * strobe) if (s % 2 == 0) else Color("#FFF4D6", 0.85 * strobe)
-			draw_arc(Vector2.ZERO, blast_r, a0, a1, 4, dash_col, 2.6, true)
-		draw_circle(Vector2.ZERO, lerpf(6.0, 11.5, wp), Color("#FFF4D6", 0.55 + 0.45 * strobe))
+			var dash_col: Color = Color(Scope.VIOLET, 0.85 + 0.15 * strobe) if (s % 2 == 0) else Color("#FFF4D6", 0.78 * strobe)
+			draw_arc(Vector2.ZERO, blast_r, a0, a1, 4, dash_col, 2.4, true)
+		draw_circle(Vector2.ZERO, lerpf(5.0, 10.0, wp), Color("#FFF4D6", 0.55 + 0.45 * strobe))
 
 	# 受伤后显示细长血条
 	if (_hurt_bar_timer > 0.0 or is_elite) and hp < max_hp:

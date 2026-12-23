@@ -10,6 +10,7 @@ const UI := &"SFX_UI"
 const EXPLOSION_LIMIT := 3
 const RETRIGGER_MS := 50
 const PLAYER_HIT_RETRIGGER_MS := 80
+const WORM_FUSE_RETRIGGER_MS := 100
 const FIRE := [&"shoot_blank", &"shoot_red", &"shoot_blue", &"shoot_purple", &"boomerang", &"hammer_slam"]
 const DEBOUNCE := [&"hit", &"pickup", &"shield_block", &"enemy_die", &"virus_pop"]
 
@@ -102,7 +103,7 @@ func toggle_mute() -> bool:
 func _bus_for(key: StringName) -> StringName:
 	if key in [&"explode", &"virus_pop", &"hammer_slam"]:
 		return EXPLOSION
-	if key in FIRE or key in [&"hit", &"enemy_die", &"shield_block", &"boss_laser_fire"]:
+	if key in FIRE or key in [&"hit", &"enemy_die", &"shield_block", &"boss_laser_fire", &"worm_fuse"]:
 		return WEAPON
 	return UI
 
@@ -141,6 +142,9 @@ func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float =
 	elif sfx_name == &"player_hit":
 		if now - int(_last_play_ms.get(key, -PLAYER_HIT_RETRIGGER_MS)) < PLAYER_HIT_RETRIGGER_MS:
 			return
+	elif sfx_name == &"worm_fuse":
+		if now - int(_last_play_ms.get(key, -WORM_FUSE_RETRIGGER_MS)) < WORM_FUSE_RETRIGGER_MS:
+			return
 
 	# Drop excess events rather than cutting a playing waveform or building a backlog.
 	for player in _players:
@@ -152,6 +156,8 @@ func play_sfx(sfx_name: StringName, pitch_scale: float = 1.0, volume_db: float =
 			gain = clampf(volume_db, -14.0, -6.0)
 		elif sfx_name == &"boss_laser_warn":
 			gain = clampf(volume_db, -12.0, -3.0)
+		elif sfx_name == &"worm_fuse":
+			gain = clampf(volume_db, -18.0, -12.0)
 		elif is_shot:
 			gain = clampf(volume_db - 8.0, -18.0, -14.0)
 		elif sfx_name in DEBOUNCE:
