@@ -108,6 +108,15 @@
       "description": "统一设置面板、6 总线音频路由/静音、user://settings.cfg 持久化与中英双语切换验证（headless 53 项断言）"
     },
     {
+      "name": "verify_balance_baseline",
+      "script": "res://tests/verify_balance_baseline.gd",
+      "category": "gate",
+      "args": [],
+      "timeout_sec": 60,
+      "seeds": [],
+      "description": "核心数值基线门禁：锁定 Boss max_hp=3200、三类敌人 HP/移速与进化/过载阈值 15/30/35"
+    },
+    {
       "name": "verify_m32_natural_full_run_hammer",
       "script": "res://tests/verify_m32_natural_full_run.gd",
       "category": "gate",
