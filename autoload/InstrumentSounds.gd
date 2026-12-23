@@ -87,22 +87,22 @@ func _player_hit() -> AudioStreamWAV:
 	var phase := 0.0
 	for i in samples.size():
 		var t := float(i) / RATE
-		# Heavy low-end thump (155 -> 46 Hz) + short analog signal dropout/crackle.
+		# Softened low-end thump (155 -> 46 Hz) + gentle analog signal dropout.
 		var freq := 46.0 + 109.0 * exp(-t * 28.0)
 		phase += TAU * freq / RATE
-		var thump := 0.90 * sin(phase) * exp(-t * 10.5)
-		var sub := 0.35 * sin(phase * 0.5) * exp(-t * 9.0)
+		var thump := 0.62 * sin(phase) * exp(-t * 11.0)
+		var sub := 0.24 * sin(phase * 0.5) * exp(-t * 9.5)
 		var glitch := 0.0
 		if t >= 0.002 and t <= 0.068:
 			var step_wave := signf(sin(TAU * (185.0 + 92.0 * floorf(t * 90.0)) * t))
-			var crackle := _noise.randf_range(-1.0, 1.0) * 0.55
-			glitch = (step_wave * 0.28 + crackle) * exp(-t * 26.0)
-		var raw := tanh((thump + sub + glitch) * 1.45)
-		# Brief analog carrier dropout notch (0.022s..0.030s) for unmistakable alert feel.
-		var dropout := 0.18 if (t >= 0.022 and t <= 0.030) else 1.0
+			var crackle := _noise.randf_range(-1.0, 1.0) * 0.26
+			glitch = (step_wave * 0.16 + crackle) * exp(-t * 32.0)
+		var raw := tanh((thump + sub + glitch) * 1.08)
+		# Mild analog carrier dropout notch (0.022s..0.030s) without harsh spike.
+		var dropout := 0.28 if (t >= 0.022 and t <= 0.030) else 1.0
 		var env := smoothstep(0.0, 0.0018, t) * minf(1.0, (duration - t) / 0.035)
 		samples[i] = raw * dropout * env
-	return _render(samples, 5200.0)
+	return _render(samples, 2500.0)
 
 
 func _impact() -> AudioStreamWAV:

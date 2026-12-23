@@ -106,7 +106,7 @@ func _resolve_refs() -> void:
 			_vfx_container = get_parent()
 
 
-func setup(p_color_type: int, p_value: int, eject_dir: Vector2, p_is_large: bool = false) -> void:
+func setup(p_color_type: int, p_value: int, eject_dir: Vector2, p_is_large: bool = false, eject_dist: float = -1.0, clamp_half: Vector2 = Vector2.ZERO) -> void:
 	color_type = p_color_type
 	value = p_value
 	is_large = p_is_large
@@ -117,15 +117,19 @@ func setup(p_color_type: int, p_value: int, eject_dir: Vector2, p_is_large: bool
 	_sync_outline_shape()
 
 	var dir: Vector2 = eject_dir.normalized() if eject_dir.length_squared() > 0.001 else Vector2.from_angle(randf() * TAU)
-	var dist: float = randf_range(38.0, 62.0)
+	var dist: float = eject_dist if eject_dist >= 0.0 else randf_range(38.0, 62.0)
 	var target_pos: Vector2 = _clamp_to_arena(global_position + dir * dist)
+	if clamp_half.x > 0.0 and clamp_half.y > 0.0:
+		target_pos.x = clampf(target_pos.x, -clamp_half.x, clamp_half.x)
+		target_pos.y = clampf(target_pos.y, -clamp_half.y, clamp_half.y)
 
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
+	var eject_dur: float = 0.28 if eject_dist > 100.0 else 0.22
 	_active_tween = create_tween()
 	_active_tween.set_trans(Tween.TRANS_CUBIC)
 	_active_tween.set_ease(Tween.EASE_OUT)
-	_active_tween.tween_property(self, "global_position", target_pos, 0.22)
+	_active_tween.tween_property(self, "global_position", target_pos, eject_dur)
 	_active_tween.finished.connect(func() -> void:
 		is_ejecting = false
 		_guard_timer = GUARD_DURATION

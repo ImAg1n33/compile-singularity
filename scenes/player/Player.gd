@@ -717,7 +717,7 @@ func take_damage(amount: float) -> void:
 	if _flash_material != null:
 		_flash_material.set_shader_parameter(&"flash_color", Scope.RED)
 		_flash_material.set_shader_parameter(&"flash_amount", 1.0)
-	AudioManager.play_sfx(&"player_hit", randf_range(0.95, 1.05), -2.0)
+	AudioManager.play_sfx(&"player_hit", randf_range(0.95, 1.05), -9.5)
 	SignalBus.camera_shake_requested.emit(9.5)
 	SignalBus.player_hp_changed.emit(hp, max_hp)
 	_apply_hurt_knockback(GameState.COLOR_WHITE, HURT_KNOCKBACK_RADIUS)

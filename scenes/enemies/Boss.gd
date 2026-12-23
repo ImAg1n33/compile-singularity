@@ -17,14 +17,15 @@ const FIREWALL_SHRINK_DURATION: float = 2.5
 const CHARGE_TELEGRAPH_TIME: float = 0.85
 const CHARGE_DURATION: float = 0.62
 const CHARGE_SPEED: float = 560.0
-const BULLET_SPEED_P1: float = 175.0
-const BULLET_SPEED_P3: float = 195.0
+const BULLET_SPEED_P1: float = 220.0
+const BULLET_SPEED_P3: float = 225.0
+const BULLET_SPEED_TRANSITION: float = 185.0
 const CONTACT_DAMAGE: float = 16.0
 
-@export var max_hp: float = 2200.0
+@export var max_hp: float = 3200.0
 @export var boss_name: String = "核心杀毒网关"
 
-var hp: float = 2200.0
+var hp: float = 3200.0
 var phase: int = 1
 var body_radius: float = 54.0
 var is_dead: bool = false
@@ -219,12 +220,13 @@ func _check_phase_transition() -> void:
 		if hp > 0.0:
 			for _i in range(crossed_phases):
 				_shed_boss_fragments(1, true)
+			_fire_bullet_ring(12, BULLET_SPEED_TRANSITION, 11.0, COLOR_GOLD if phase == 2 else COLOR_DANGER)
 
 
 func _check_hp_fragment_shed() -> void:
 	var ratio: float = hp / maxf(max_hp, 1.0)
 	while _next_shed_ratio >= 0.099 and ratio <= _next_shed_ratio:
-		_shed_boss_fragments(4, false)
+		_shed_boss_fragments(3, false)
 		_next_shed_ratio -= 0.10
 
 
@@ -241,8 +243,7 @@ func _shed_boss_fragments(count: int, large: bool) -> void:
 		colors.append(palette[_shed_color_cursor % 3])
 		_shed_color_cursor += 1
 	else:
-		colors = [GameState.CodeColor.RED, GameState.CodeColor.BLUE, GameState.CodeColor.PURPLE, palette[_shed_color_cursor % 3]]
-		_shed_color_cursor += 1
+		colors = [GameState.CodeColor.RED, GameState.CodeColor.BLUE, GameState.CodeColor.PURPLE]
 
 	for i in range(mini(count, colors.size())):
 		var dir: Vector2
@@ -263,7 +264,9 @@ func _shed_boss_fragments(count: int, large: bool) -> void:
 		else:
 			frag.position = spawn_world
 		_fragments_container.add_child(frag)
-		frag.call(&"setup", colors[i], 5 if large else 1, dir, large)
+		# Eject outward so fragments land ~200-290 px from Boss center (no free foot-bombing).
+		var extra_dist: float = _shed_rng.randf_range(136.0, 226.0)
+		frag.call(&"setup", colors[i], 5 if large else 1, dir, large, extra_dist, safe_half)
 
 
 func _physics_process(delta: float) -> void:
@@ -321,7 +324,7 @@ func _physics_process(delta: float) -> void:
 		_charge_timer -= delta
 		if _charge_timer <= 0.0:
 			_charge_state = 0
-			_attack_timer = 1.0 if phase == 2 else 0.75
+			_attack_timer = 0.80 if phase == 2 else 0.60
 	else:
 		_patrol_time += delta
 		var target_pos: Vector2 = Vector2(
@@ -352,7 +355,7 @@ func _physics_process(delta: float) -> void:
 		if _spiral_followup_timer <= 0.0:
 			_spiral_followup_pending = false
 			_ring_angle += 0.31
-			_fire_bullet_ring(10, BULLET_SPEED_P3, 11.0, COLOR_GOLD)
+			_fire_bullet_ring(12, BULLET_SPEED_P3, 11.0, COLOR_GOLD)
 
 	# 主技能循环
 	if _charge_state == 0:
@@ -366,32 +369,32 @@ func _physics_process(delta: float) -> void:
 func _execute_phase_attack() -> void:
 	match phase:
 		1:
-			_fire_bullet_ring(10, BULLET_SPEED_P1, 11.0, COLOR_PLATINUM)
+			_fire_bullet_ring(12, BULLET_SPEED_P1, 11.0, COLOR_PLATINUM)
 			_ring_angle += 0.28
-			_attack_timer = 1.7
+			_attack_timer = 1.55
 		2:
 			var step: int = _pattern_step % 3
 			_pattern_step += 1
 			if step == 0:
 				_fire_crossing_lasers()
-				_attack_timer = 2.0
+				_attack_timer = 1.60
 			elif step == 1:
 				_start_telegraphed_charge()
 			else:
-				_fire_bullet_ring(12, BULLET_SPEED_P1 + 10.0, 11.0, COLOR_GOLD)
+				_fire_bullet_ring(14, BULLET_SPEED_P1, 11.0, COLOR_GOLD)
 				_ring_angle += 0.26
-				_attack_timer = 1.5
+				_attack_timer = 1.25
 		_:
 			var step3: int = _pattern_step % 3
 			_pattern_step += 1
 			if step3 == 0:
-				_fire_bullet_ring(10, BULLET_SPEED_P3, 12.0, COLOR_PLATINUM)
+				_fire_bullet_ring(12, BULLET_SPEED_P3, 12.0, COLOR_PLATINUM)
 				_spiral_followup_pending = true
-				_spiral_followup_timer = 0.42
-				_attack_timer = 1.65
+				_spiral_followup_timer = 0.34
+				_attack_timer = 1.32
 			elif step3 == 1:
 				_fire_crossing_lasers()
-				_attack_timer = 1.85
+				_attack_timer = 1.48
 			else:
 				_start_telegraphed_charge()
 
